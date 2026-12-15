@@ -16,12 +16,23 @@ var _grid: GridContainer
 var _hint_tween: Tween
 
 
+func _fit_background(bg: Sprite2D) -> void:
+	# Stretch mode is "expand": the canvas fills the whole screen at
+	# any aspect ratio, so cover the current viewport exactly and
+	# refit whenever the window changes size.
+	var vp := get_viewport_rect().size
+	var tex_size := bg.texture.get_size()
+	var s := maxf(vp.x / tex_size.x, vp.y / tex_size.y)
+	bg.scale = Vector2.ONE * s
+	bg.position = vp * 0.5
+
+
 func _ready() -> void:
 	var bg := Sprite2D.new()
 	bg.texture = load("res://assets/background_tk.jpg")
-	bg.position = Vector2(640, 360)
-	bg.scale = Vector2.ONE * (1920.0 / bg.texture.get_width())
 	add_child(bg)
+	_fit_background(bg)
+	get_tree().root.size_changed.connect(_fit_background.bind(bg))
 
 	var dim := ColorRect.new()
 	dim.color = Color(0.08, 0.10, 0.06, 0.18)
