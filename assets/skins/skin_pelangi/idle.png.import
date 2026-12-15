@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://gqjx087h53v8"
-path="res://.godot/imported/costume_preview.png-308ebe9395c10309e3c2916b2ad7407f.ctex"
+uid="uid://ceeac2i7svmmq"
+path="res://.godot/imported/idle.png-3a7f9f2059a77947e6344f08badc736c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://preview/costume_preview.png"
-dest_files=["res://.godot/imported/costume_preview.png-308ebe9395c10309e3c2916b2ad7407f.ctex"]
+source_file="res://assets/skins/skin_pelangi/idle.png"
+dest_files=["res://.godot/imported/idle.png-3a7f9f2059a77947e6344f08badc736c.ctex"]
 
 [params]
 

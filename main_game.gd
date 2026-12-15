@@ -226,6 +226,12 @@ func _run_autotest() -> void:
 	skin_ok = skin_ok and _game._actor.debug_texture("idle") != null
 	GameSettings.equip_skin("default")
 	skin_ok = skin_ok and GameSettings.equipped_skin() == "default"
+	# UI regression: pressing a card must never empty the picker grid.
+	skin_ok = skin_ok and _customize._grid.get_child_count() == SkinCatalog.SKIN_ORDER.size()
+	_customize._on_skin_pressed("skin_pink")
+	skin_ok = skin_ok and GameSettings.equipped_skin() == "skin_pink"
+	skin_ok = skin_ok and _customize._grid.get_child_count() == SkinCatalog.SKIN_ORDER.size()
+	GameSettings.equip_skin("default")
 	GameSettings.save()
 	GameSettings.load_settings()
 	skin_ok = skin_ok and GameSettings.owns_skin("skin_fairy")

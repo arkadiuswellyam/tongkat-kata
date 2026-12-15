@@ -1,10 +1,11 @@
 class_name CustomizeScreen
 extends Node2D
 ## Skin picker ("Ganti Baju"): preview the witch wearing the
-## equipped full-character skin, browse the skin cards, buy locked
-## ones with stars and equip owned ones. All UI is built from code
-## like the other screens. The preview actor follows GameSettings
-## automatically; this screen only rebuilds its card states.
+## equipped full-character skin and browse the skin cards. Cards are
+## built once in _ready(); refresh() only updates their states
+## (equipped / owned / price) — never rebuilds the grid, so buying
+## or equipping from a button press can never empty the picker.
+## All UI is built from code like the other screens.
 
 signal back_requested
 
@@ -13,6 +14,7 @@ var _stars_label: Label
 var _equipped_label: Label
 var _hint_label: Label
 var _grid: GridContainer
+var _cards: Dictionary = {} # skin_id -> {button, state, star, price}
 var _hint_tween: Tween
 
 
@@ -109,6 +111,8 @@ func _build_grid() -> void:
 	_grid.size_flags_horizontal = Control.SIZE_FILL
 	_grid.custom_minimum_size.x = 678.0
 	scroll.add_child(_grid)
+	for id in SkinCatalog.SKIN_ORDER:
+		_grid.add_child(_make_skin_button(id))
 
 
 func _build_bottom() -> void:
@@ -132,35 +136,15 @@ func refresh() -> void:
 		_stars_label.text = str(GameSettings.total_stars)
 	if _equipped_label:
 		_equipped_label.text = "Baju yang dipakai: %s" % SkinCatalog.name_of(GameSettings.equipped_skin())
-	if _grid:
-		_rebuild_grid()
-
-
-func _rebuild_grid() -> void:
-	for c in _grid.get_children():
-		_grid.remove_child(c)
-		c.free()
-	for id in SkinCatalog.SKIN_ORDER:
-		_grid.add_child(_make_skin_button(id))
+	for id in _cards:
+		_update_card(str(id))
 
 
 func _make_skin_button(id: String) -> Button:
-	var equipped := GameSettings.equipped_skin() == id
-	var owned := GameSettings.owns_skin(id)
-	var price := SkinCatalog.price_of(id)
-	var afford := price <= GameSettings.total_stars
 	var b := Button.new()
 	b.custom_minimum_size = Vector2(126, 214)
 	b.text = ""
-	var bg := UiTheme.PAPER
-	var border := Color(0.55, 0.38, 0.18)
-	if equipped:
-		bg = UiTheme.GOLD
-		border = Color(0.72, 0.48, 0.10)
-	b.add_theme_stylebox_override("normal", UiTheme.style_box(bg, border, 4, 18))
-	b.add_theme_stylebox_override("hover", UiTheme.style_box(bg.lightened(0.07), border, 4, 18))
-	b.add_theme_stylebox_override("pressed", UiTheme.style_box(bg.darkened(0.08), border, 4, 18))
-	b.add_theme_stylebox_override("focus", UiTheme.style_box(Color(0, 0, 0, 0), Color(0, 0, 0, 0), 0, 18))
+	var skin_id := id
 
 	var icon := TextureRect.new()
 	icon.texture = load(SkinCatalog.pose_path(id, "idle"))
@@ -177,32 +161,60 @@ func _make_skin_button(id: String) -> Button:
 	name_lbl.size = Vector2(120, 24)
 	b.add_child(name_lbl)
 
-	if equipped:
-		var st := UiTheme.make_label("Dipakai", 18, Color(0.45, 0.28, 0.05))
-		st.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		st.position = Vector2(3, 170)
-		st.size = Vector2(120, 26)
-		b.add_child(st)
-	elif owned:
-		var st := UiTheme.make_label("Punya", 18, Color(0.30, 0.55, 0.25))
-		st.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		st.position = Vector2(3, 170)
-		st.size = Vector2(120, 26)
-		b.add_child(st)
-	else:
-		var star := StarDisplay.new(true, 20.0)
-		star.position = Vector2(28, 172)
-		star.size = Vector2(20, 20)
-		b.add_child(star)
-		var price_col := Color(0.30, 0.55, 0.25) if afford else UiTheme.ROSE
-		var pl := UiTheme.make_label(str(price), 20, price_col)
-		pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		pl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		pl.position = Vector2(54, 168)
-		pl.size = Vector2(56, 28)
-		b.add_child(pl)
-	b.pressed.connect(func() -> void: _on_skin_pressed(id))
+	var state_lbl := UiTheme.make_label("", 18, UiTheme.INK)
+	state_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	state_lbl.position = Vector2(3, 170)
+	state_lbl.size = Vector2(120, 26)
+	state_lbl.visible = false
+	b.add_child(state_lbl)
+
+	var star := StarDisplay.new(true, 20.0)
+	star.position = Vector2(28, 172)
+	star.size = Vector2(20, 20)
+	star.visible = false
+	b.add_child(star)
+
+	var price_lbl := UiTheme.make_label("", 20, UiTheme.INK)
+	price_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	price_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	price_lbl.position = Vector2(54, 168)
+	price_lbl.size = Vector2(56, 28)
+	price_lbl.visible = false
+	b.add_child(price_lbl)
+
+	_cards[id] = {"button": b, "state": state_lbl, "star": star, "price": price_lbl}
+	b.pressed.connect(func() -> void: _on_skin_pressed(skin_id))
 	return b
+
+
+func _update_card(id: String) -> void:
+	var card: Dictionary = _cards[id]
+	var b: Button = card["button"]
+	var state_lbl: Label = card["state"]
+	var star: StarDisplay = card["star"]
+	var price_lbl: Label = card["price"]
+	var equipped := GameSettings.equipped_skin() == id
+	var owned := GameSettings.owns_skin(id)
+	var afford := SkinCatalog.price_of(id) <= GameSettings.total_stars
+	var bg := UiTheme.GOLD if equipped else UiTheme.PAPER
+	var border := Color(0.72, 0.48, 0.10) if equipped else Color(0.55, 0.38, 0.18)
+	b.add_theme_stylebox_override("normal", UiTheme.style_box(bg, border, 4, 18))
+	b.add_theme_stylebox_override("hover", UiTheme.style_box(bg.lightened(0.07), border, 4, 18))
+	b.add_theme_stylebox_override("pressed", UiTheme.style_box(bg.darkened(0.08), border, 4, 18))
+	b.add_theme_stylebox_override("focus", UiTheme.style_box(Color(0, 0, 0, 0), Color(0, 0, 0, 0), 0, 18))
+	state_lbl.visible = owned
+	if equipped:
+		state_lbl.text = "Dipakai"
+		state_lbl.add_theme_color_override("font_color", Color(0.45, 0.28, 0.05))
+	elif owned:
+		state_lbl.text = "Punya"
+		state_lbl.add_theme_color_override("font_color", Color(0.30, 0.55, 0.25))
+	star.visible = not owned
+	price_lbl.visible = not owned
+	if not owned:
+		price_lbl.text = str(SkinCatalog.price_of(id))
+		var price_col := Color(0.30, 0.55, 0.25) if afford else UiTheme.ROSE
+		price_lbl.add_theme_color_override("font_color", price_col)
 
 
 func _on_skin_pressed(id: String) -> void:

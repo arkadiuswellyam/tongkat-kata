@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://g3fy6w11jt6q"
-path="res://.godot/imported/skin_contact.png-e6f83a6e4d4da04dacca90a2ee8523d0.ctex"
+uid="uid://7je2ofqcmygm"
+path="res://.godot/imported/cast.png-e75d29ca3da94bad2ab84505c4fad4e4.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://preview/skin_contact.png"
-dest_files=["res://.godot/imported/skin_contact.png-e6f83a6e4d4da04dacca90a2ee8523d0.ctex"]
+source_file="res://assets/skins/skin_red/cast.png"
+dest_files=["res://.godot/imported/cast.png-e75d29ca3da94bad2ab84505c4fad4e4.ctex"]
 
 [params]
 

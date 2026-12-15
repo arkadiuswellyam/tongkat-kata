@@ -12,7 +12,11 @@ extends SceneTree
 ##   Godot --headless --path . --script res://tools/slice_skins.gd
 
 const POSE_NAMES := ["idle", "point", "reach", "cast", "celebrate", "confused"]
-const SKIN_IDS := ["skin_pink", "skin_kebaya", "skin_mage", "skin_fairy"]
+const SKIN_IDS := [
+	"skin_pink", "skin_bunny", "skin_panda", "skin_white", "skin_red",
+	"skin_kebaya", "skin_black", "skin_punk", "skin_mage", "skin_fairy",
+	"skin_pelangi", "skin_princess",
+]
 
 
 func _init() -> void:
@@ -47,7 +51,8 @@ func _init() -> void:
 			crops.append(crop)
 			count += 1
 			print("SKIN %s %s %dx%d" % [id, POSE_NAMES[c], crop.get_width(), crop.get_height()])
-	_make_contact(crops, prev_dir.path_join("skin_contact.png"), 6, 4, 170)
+	_make_contact(crops, prev_dir.path_join("skin_contact.png"), 6,
+			int(ceil(float(crops.size()) / 6.0)), 170)
 	print("SKIN_SLICE_DONE files=%d" % count)
 	quit(0)
 

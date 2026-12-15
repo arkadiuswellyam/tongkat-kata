@@ -22,14 +22,26 @@ const DEFAULT_POSE_META := {
 	"celebrate": {"tip": Vector2(0.22, 0.18), "feet": 0.80, "center": 0.52},
 	"confused": {"tip": Vector2(0.83, 0.88), "feet": 0.94, "center": 0.50},
 }
-const SKIN_ORDER := ["default", "skin_pink", "skin_kebaya", "skin_mage", "skin_fairy"]
+const SKIN_ORDER := [
+	"default", "skin_pink", "skin_bunny", "skin_panda", "skin_white",
+	"skin_red", "skin_kebaya", "skin_black", "skin_punk", "skin_mage",
+	"skin_fairy", "skin_pelangi", "skin_princess",
+]
 
 const SKINS := {
 	"default": {"name": "Baju Penyihir", "price": 0},
 	"skin_pink": {"name": "Gaun Pink", "price": 15},
+	"skin_bunny": {"name": "Onesie Kelinci", "price": 20},
+	"skin_panda": {"name": "Onesie Panda", "price": 20},
+	"skin_white": {"name": "Gaun Putih", "price": 20},
+	"skin_red": {"name": "Gaun Merah", "price": 20},
 	"skin_kebaya": {"name": "Kebaya Pink", "price": 20},
+	"skin_black": {"name": "Gaun Hitam", "price": 25},
+	"skin_punk": {"name": "Gaya Punk", "price": 25},
 	"skin_mage": {"name": "Jubah Biru", "price": 25},
 	"skin_fairy": {"name": "Gaun Peri", "price": 30},
+	"skin_pelangi": {"name": "Gaun Pelangi", "price": 35},
+	"skin_princess": {"name": "Gaun Putri Pink", "price": 35},
 }
 
 

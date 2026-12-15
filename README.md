@@ -62,8 +62,8 @@ to help children sound the word out.
   generated with Edge TTS by `tools/generate_voice.py`), with OS TTS
   in Indonesian as fallback when a file is missing.
 - Settings saved automatically: reading level, music, sound, stars.
-- Skin shop (**Ganti Baju**): 5 full-character skins (the default
-  witch plus 4 costume sheets), each with all 6 poses sliced into
+- Skin shop (**Ganti Baju**): 13 full-character skins (the default
+  witch plus 12 costume sheets), each with all 6 poses sliced into
   `assets/skins/`; locked skins are bought with stars earned in
   rounds and stay unlocked forever.
 - Fullscreen presentation on any screen (landscape, 1280×720 design size).
