@@ -144,6 +144,10 @@ func _run_autotest() -> void:
 		_game.debug_choose_word(ids[i])
 		await _wait(0.7)
 	print("TK_MATCHED %d (expect 3)" % _game.debug_matched_count())
+	print("TK_VOICE_FILE %s (expect true)" % str(AudioManager.has_voice(str(ids[0]))))
+	AudioManager.speak_word("baju", "baju")
+	await _wait(0.15)
+	print("TK_VOICE_PLAYING %s (expect true)" % str(AudioManager._voice_player.playing))
 
 	await _wait(2.4)
 	if want_shots:

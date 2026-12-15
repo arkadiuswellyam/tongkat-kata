@@ -16,8 +16,7 @@ the `math-duel` project (autoload settings/audio, screens built from code).
 - **Or tap-tap**: tap a picture first, then tap its matching word. A
   dotted line from the wand shows which picture is selected.
 - Correct: the rainbow trail locks in, the cards glow, stars burst, and
-  the word is spoken aloud (if an Indonesian voice is available on the
-  device).
+  the word is spoken aloud by the pre-recorded voice-over.
 - Wrong: the trail fades out gently, the little witch scratches her
   head, and after two misses on the same picture the correct word card
   pulses as a hint.
@@ -29,33 +28,39 @@ the `math-duel` project (autoload settings/audio, screens built from code).
 
 ## Levels & Progression
 
-367 pictured words are arranged into 4 levels, from short everyday
-words to long, specific vocabulary. The menu chooses the **starting
-level**; the level then rises automatically every 2 rounds (up to
-Level 4). Words are dealt from a shuffled deck without replacement,
-so a word never repeats within a session until its level's deck runs
-out (the last round's words are always held out of a reshuffle).
+277 pictured words are arranged into 3 levels following a phonics
+progression — basic sounds first, then final consonants, then merged
+digraph sounds (`ng`/`ny`) and longer words. The menu chooses the
+**starting level**; the level then rises automatically every 2 rounds
+(up to Level 3). Words are dealt from a shuffled deck without
+replacement, so a word never repeats within a session until its
+level's deck runs out (the last round's words are always held out of
+a reshuffle). Each word's level is computed from the word itself
+(see `WordCatalog.level_for`): containing `ng`/`ny` → Level 3;
+otherwise a final consonant → Level 2; vowel-final words with 4+
+syllables → Level 3; the rest → Level 1.
 
-| Level | Contents | Words |
+| Level | Focus | Words |
 | --- | --- | --- |
-| 1 — Dasar (Basic) | Short everyday words: `apel`, `bola`, `buku`, `susu`, `topi` | 163 |
-| 2 — Menengah (Intermediate) | 3-syllable common words: `balon`, `gajah`, `kelinci`, `mobil` | 119 |
-| 3 — Mahir (Advanced) | Longer / less common words: `stroberi`, `belalang`, `serigala`, `televisi`, `baterai` | 65 |
-| 4 — Lanjutan (Expert) | Longest & most specific: `mikroskop`, `teleskop`, `termometer`, `papan selancar` | 20 |
+| 1 — Bunyi dasar | Open syllables only, word ends in a vowel: `baju`, `bola`, `kopi`, `susu`, `topi` | 108 |
+| 2 — Huruf akhir | Trains a final consonant (konsonan mati): `anak`, `apel`, `ikan`, `daun`, `kertas` | 112 |
+| 3 — Gabungan bunyi | Digraphs `ng`/`ny` plus longer words for stamina: `kucing`, `gunung`, `pisang`, `nyamuk`, `kereta api` | 57 |
 
 Every word card also shows its syllable breakdown (`A-PEL`, `KU-CING`)
 to help children sound the word out.
 
 ## Features
 
-- 367 pictured vocabulary words across 4 levels, sliced from six
-  sprite sheets (word icons in `assets/words/*.png`), plus 6 witch
-  poses (`assets/char/*.png`).
+- 277 pictured vocabulary words across 3 phonics levels, sliced from
+  three 10×10 sprite sheets (word icons in `assets/words/*.png`),
+  plus 6 witch poses (`assets/char/*.png`).
 - Animated witch poses: `idle`, `point` (wand aimed at the picture),
   `reach` (guiding the trail), `cast` (two-handed spell), `celebrate`
   (jump), `confused` (head scratch on a miss).
-- Background music and sound effects synthesized in code (no audio
-  files); word pronunciation via TTS when an `id_ID` voice exists.
+- Background music and sound effects synthesized in code; word
+  pronunciation by pre-recorded MP3 voice-over (`assets/voice/*.mp3`,
+  generated with Edge TTS by `tools/generate_voice.py`), with OS TTS
+  in Indonesian as fallback when a file is missing.
 - Settings saved automatically: reading level, music, sound, stars.
 - Fullscreen presentation on any screen (landscape, 1280×720 design size).
 
@@ -79,21 +84,27 @@ Godot --headless --path . --script res://tools/slice_sheets.gd -- \
   --out res://assets
 ```
 
-The five 10×10 vocabulary sheets (`sheet1.png`–`sheet5.png` in the
-same folder) are sliced cell-by-cell by `tools/slice_all_sheets.gd`
-for labelling. The curated labels and levels live in
-`data/sheet_words.csv` (320 words; the remaining cells are duplicates
+The three current 10×10 vocabulary sheets (`new_sheet1.png`–`new_sheet3.png`
+in the same folder) are sliced cell-by-cell by
+`tools/slice_new_sheets.gd` for labelling. The curated labels live in
+`data/new_words.csv` (277 words; the remaining cells are duplicates
 across sheets or unsuitable for early readers) and are cut into named
 pictures by `tools/slice_words.gd`:
 
 ```bash
-Godot --headless --path . --script res://tools/slice_words.gd
+Godot --headless --path . --script res://tools/slice_words.gd -- \
+  --csv res://data/new_words.csv \
+  --outdir res://assets/words \
+  --sheet-prefix new_sheet \
+  --contact-prefix newwords
 ```
 
 Output: `assets/words/<word>.png`, `assets/char/<pose>.png`, plus
 contact-sheet previews in `assets/preview/` (including one contact
-sheet per level). The full vocabulary lives in `data/word_catalog.gd`
-+ `data/sheet_words.csv` (add a word = add a row + re-slice).
+sheet per source sheet). The full vocabulary lives in
+`data/word_catalog.gd` + `data/new_words.csv` (add a word = add a
+row + re-slice). The older sheets (`sheet1.png`–`sheet5.png`) are
+kept in `assets/source/` for reference only.
 
 ## Automated Smoke Test
 
@@ -125,7 +136,7 @@ Xcode project; the `.ipa` needs signing in Xcode, like `math-duel`.
 | --- | --- |
 | `main_game.tscn` / `main_game.gd` | Root scene & composition (menu ↔ game ↔ pause navigation, autotest) |
 | `autoloads/` | `GameSettings` (saved choices), `AudioManager` (SFX/music/TTS) |
-| `data/word_catalog.gd`, `data/sheet_words.csv` | 367 words in 4 levels, with syllables |
+| `data/word_catalog.gd`, `data/new_words.csv` | 277 words in 3 phonics levels, with syllables |
 | `scenes/game_screen.gd` | Core gameplay: cards, drag/tap, magic trails, rounds |
 | `scenes/menu_screen.gd` | Main menu & how-to-play |
 | `scenes/pause_screen.gd` | Pause overlay |

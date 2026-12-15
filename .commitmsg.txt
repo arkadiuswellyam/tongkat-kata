@@ -1,0 +1,13 @@
+feat: 277 new words from 3 sheets, phonics levels, voice-over
+
+- Replace the 367-word/4-level dataset with 277 unique words from
+  new_sheet1..3 (data/new_words.csv -> assets/words/<slug>.png).
+  Level is computed from the word itself (WordCatalog.level_for):
+  L1 open syllables ending in a vowel (108), L2 final consonant
+  (112), L3 ng/ny digraphs or 4+ syllables (57). MAX_LEVEL 4 -> 3.
+- Add per-word voice-over MP3s (assets/voice/, Edge TTS
+  id-ID-GadisNeural via tools/generate_voice.py); AudioManager
+  plays the file first, OS TTS (id_ID) as fallback, and honours
+  the sound toggle.
+- slice_words.gd gains --csv/--outdir/--sheet-prefix args;
+  autotest now also verifies the voice file and playback.

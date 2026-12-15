@@ -582,7 +582,7 @@ func _on_correct(pic: GameCard, wc: GameCard, pts: PackedVector2Array) -> void:
 	AudioManager.play_correct()
 	var w := word_for_id(pic.card_id)
 	if not w.is_empty():
-		AudioManager.speak_word(str(w["word"]))
+		AudioManager.speak_word(str(w["word"]), str(w["id"]))
 	_set_instruction("Hebat! Itu %s!" % str(w.get("word", "")).to_upper())
 	_trails.queue_redraw()
 	_pose_token += 1

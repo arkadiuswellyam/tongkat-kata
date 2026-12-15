@@ -15,6 +15,8 @@ build/
 export/
 
 assets/raw/
+assets/raw_new/
+.venv-voice/
 
 # Screenshots from autotest
 shot_*.png
