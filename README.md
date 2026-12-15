@@ -87,13 +87,13 @@ Godot --headless --path . --script res://tools/slice_sheets.gd -- \
 The three current 10×10 vocabulary sheets (`new_sheet1.png`–`new_sheet3.png`
 in the same folder) are sliced cell-by-cell by
 `tools/slice_new_sheets.gd` for labelling. The curated labels live in
-`data/new_words.csv` (277 words; the remaining cells are duplicates
+`data/new_words.txt` (277 words; the remaining cells are duplicates
 across sheets or unsuitable for early readers) and are cut into named
 pictures by `tools/slice_words.gd`:
 
 ```bash
 Godot --headless --path . --script res://tools/slice_words.gd -- \
-  --csv res://data/new_words.csv \
+  --csv res://data/new_words.txt \
   --outdir res://assets/words \
   --sheet-prefix new_sheet \
   --contact-prefix newwords
@@ -102,8 +102,9 @@ Godot --headless --path . --script res://tools/slice_words.gd -- \
 Output: `assets/words/<word>.png`, `assets/char/<pose>.png`, plus
 contact-sheet previews in `assets/preview/` (including one contact
 sheet per source sheet). The full vocabulary lives in
-`data/word_catalog.gd` + `data/new_words.csv` (add a word = add a
-row + re-slice). The older sheets (`sheet1.png`–`sheet5.png`) are
+`data/word_catalog.gd` + `data/new_words.txt` (add a word = add a
+row, run `tools/generate_catalog.py` to embed it into the catalog
+— raw text files are not packed into exports — then re-slice). The older sheets (`sheet1.png`–`sheet5.png`) are
 kept in `assets/source/` for reference only.
 
 ## Automated Smoke Test
@@ -136,7 +137,7 @@ Xcode project; the `.ipa` needs signing in Xcode, like `math-duel`.
 | --- | --- |
 | `main_game.tscn` / `main_game.gd` | Root scene & composition (menu ↔ game ↔ pause navigation, autotest) |
 | `autoloads/` | `GameSettings` (saved choices), `AudioManager` (SFX/music/TTS) |
-| `data/word_catalog.gd`, `data/new_words.csv` | 277 words in 3 phonics levels, with syllables |
+| `data/word_catalog.gd`, `data/new_words.txt` | 277 words in 3 phonics levels, with syllables |
 | `scenes/game_screen.gd` | Core gameplay: cards, drag/tap, magic trails, rounds |
 | `scenes/menu_screen.gd` | Main menu & how-to-play |
 | `scenes/pause_screen.gd` | Pause overlay |

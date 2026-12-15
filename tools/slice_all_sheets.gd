@@ -2,7 +2,7 @@ extends SceneTree
 ## Slices EVERY cell of the 10x10 vocabulary sheets in assets/source/
 ## (sheet1..sheet5.png) into assets/raw/s{n}_r{row}c{col}.png plus a
 ## contact-sheet preview per sheet for manual labelling. Labelling and
-## level curation then live in data/sheet_words.csv; regenerate the
+## level curation then live in data/new_words.txt; regenerate the
 ## named word pictures from that CSV with tools/slice_words.gd.
 ##
 ##   Godot --headless --path . --script res://tools/slice_all_sheets.gd

@@ -1,10 +1,10 @@
 extends SceneTree
-## Slices the curated vocabulary in data/sheet_words.csv out of the
+## Slices the curated vocabulary in data/new_words.txt out of the
 ## 10x10 sheets in assets/source/ into assets/words/<slug>.png, and
 ## builds one contact preview per level in assets/preview/.
 ##
 ##   Godot --headless --path . --script res://tools/slice_words.gd
-##       [-- --words res://data/sheet_words.csv]
+##       [-- --words res://data/new_words.txt]
 
 const COLS := 10
 const ROWS := 10
@@ -12,7 +12,7 @@ const ROWS := 10
 
 func _init() -> void:
 	var args := OS.get_cmdline_user_args()
-	var csv_path := "res://data/sheet_words.csv"
+	var csv_path := "res://data/new_words.txt"
 	var wi := args.find("--words")
 	if wi < 0:
 		wi = args.find("--csv")

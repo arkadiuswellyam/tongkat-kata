@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate per-word voice-over MP3s with Microsoft Edge TTS.
 
-Reads the vocabulary from data/new_words.csv, then writes one MP3 per
+Reads the vocabulary from data/new_words.txt, then writes one MP3 per
 word to assets/voice/<slug>.mp3 where slug = word.lower().replace(' ', '_')
 — the same slug WordCatalog uses for its picture files.
 
@@ -28,10 +28,10 @@ CONCURRENCY = 6
 
 
 def load_words() -> list[tuple[str, str]]:
-    """Return [(slug, word)] from data/new_words.csv, in file order."""
+    """Return [(slug, word)] from data/new_words.txt, in file order."""
     seen: dict[str, str] = {}
 
-    csv_path = ROOT / "data" / "new_words.csv"
+    csv_path = ROOT / "data" / "new_words.txt"
     with csv_path.open(newline="", encoding="utf-8") as f:
         for row in csv.DictReader(f):
             word = row["word"].strip()
