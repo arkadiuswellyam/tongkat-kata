@@ -16,6 +16,12 @@ var _hint_label: Label
 var _grid: GridContainer
 var _cards: Dictionary = {} # skin_id -> {button, state, star, price}
 var _hint_tween: Tween
+var _confirm_root: Control
+var _confirm_panel: Panel
+var _confirm_title: Label
+var _confirm_info: Label
+var _confirm_icon: TextureRect
+var _pending_skin_id := ""
 
 
 func _fit_background(bg: Sprite2D) -> void:
@@ -52,6 +58,7 @@ func _ready() -> void:
 	_build_preview()
 	_build_grid()
 	_build_bottom()
+	_build_confirm()
 
 	refresh()
 
@@ -224,11 +231,89 @@ func _on_skin_pressed(id: String) -> void:
 	if GameSettings.owns_skin(id):
 		GameSettings.equip_skin(id)
 		refresh()
-	elif GameSettings.buy_skin(id):
-		_show_hint("Skin baru: %s!" % SkinCatalog.name_of(id))
-		refresh()
+	elif SkinCatalog.price_of(id) <= GameSettings.total_stars:
+		_show_buy_confirm(id)
 	else:
 		_show_hint("Bintang belum cukup. Selesaikan ronde untuk dapat bintang!")
+
+
+## Buy confirmation popup: kept to the fewest possible words for
+## young readers — skin name, stars spent, stars left, Ya / Batal.
+func _build_confirm() -> void:
+	_confirm_root = Control.new()
+	_confirm_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_confirm_root.mouse_filter = Control.MOUSE_FILTER_STOP
+	_confirm_root.visible = false
+	add_child(_confirm_root)
+	var dim := ColorRect.new()
+	dim.color = Color(0.10, 0.08, 0.05, 0.5)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_confirm_root.add_child(dim)
+	var panel := Panel.new()
+	panel.size = Vector2(480, 312)
+	panel.add_theme_stylebox_override("panel",
+			UiTheme.make_card_style(UiTheme.GOLD, 5))
+	_confirm_root.add_child(panel)
+	_confirm_panel = panel
+	_confirm_title = UiTheme.make_label("", 34, Color(0.72, 0.42, 0.08))
+	_confirm_title.position = Vector2(24, 14)
+	_confirm_title.size = Vector2(432, 48)
+	panel.add_child(_confirm_title)
+	_confirm_icon = TextureRect.new()
+	_confirm_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_confirm_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_confirm_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_confirm_icon.position = Vector2(192, 66)
+	_confirm_icon.size = Vector2(96, 96)
+	panel.add_child(_confirm_icon)
+	_confirm_info = UiTheme.make_label("", 27, UiTheme.INK)
+	_confirm_info.position = Vector2(24, 166)
+	_confirm_info.size = Vector2(432, 72)
+	panel.add_child(_confirm_info)
+	var yes_btn := UiTheme.make_button("Ya", 28,
+			Color(0.55, 0.80, 0.45), Color(0.30, 0.55, 0.25))
+	yes_btn.position = Vector2(56, 238)
+	yes_btn.size = Vector2(170, 56)
+	panel.add_child(yes_btn)
+	yes_btn.pressed.connect(_confirm_buy)
+	var no_btn := UiTheme.make_button("Batal", 28, UiTheme.PAPER,
+			Color(0.55, 0.38, 0.18))
+	no_btn.position = Vector2(254, 238)
+	no_btn.size = Vector2(170, 56)
+	panel.add_child(no_btn)
+	no_btn.pressed.connect(_cancel_buy)
+
+
+func _show_buy_confirm(id: String) -> void:
+	_pending_skin_id = id
+	var price := SkinCatalog.price_of(id)
+	_confirm_title.text = "Beli %s?" % SkinCatalog.name_of(id)
+	_confirm_icon.texture = load(SkinCatalog.pose_path(id, "idle"))
+	_confirm_info.text = "Pakai %d bintang\nSisa %d bintang" % [
+			price, GameSettings.total_stars - price]
+	var vp := get_viewport_rect().size
+	_confirm_panel.position = Vector2(
+			(vp.x - _confirm_panel.size.x) * 0.5,
+			(vp.y - _confirm_panel.size.y) * 0.5)
+	_confirm_root.visible = true
+
+
+func _confirm_buy() -> void:
+	var id := _pending_skin_id
+	_pending_skin_id = ""
+	_confirm_root.visible = false
+	if id == "":
+		return
+	AudioManager.play_click()
+	if GameSettings.buy_skin(id):
+		_show_hint("Skin baru: %s!" % SkinCatalog.name_of(id))
+		refresh()
+
+
+func _cancel_buy() -> void:
+	_pending_skin_id = ""
+	_confirm_root.visible = false
+	AudioManager.play_click()
 
 
 func _show_hint(text: String) -> void:

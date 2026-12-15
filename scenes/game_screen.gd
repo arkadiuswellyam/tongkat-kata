@@ -1,6 +1,6 @@
 class_name GameScreen
 extends Node2D
-## Core gameplay: three picture cards on the left, three word cards on
+## Core gameplay: five picture cards on the left, five word cards on
 ## the right. The witch connects each picture to its word by dragging a
 ## magic trail (or tap-tap: select picture, then tap word). Correct
 ## matches lock a rainbow trail and celebrate; wrong tries fizzle out
@@ -9,13 +9,13 @@ extends Node2D
 signal exit_to_menu
 signal pause_requested
 
-const CARD_H := 158.0
-const PIC_W := 204.0
+const PAIR_COUNT := 5
+const CARD_H := 102.0
+const PIC_W := 196.0
 const WORD_W := 230.0
-const COL_X := 52.0
-const ROW_Y := 146.0
-const ROW_STEP := 182.0
-const FEET_Y := 698.0
+const COL_X := 40.0
+const ROW_Y := 142.0
+const ROW_STEP := 112.0
 const TRAIL_COLORS := [
 	Color(0.96, 0.45, 0.55), Color(0.99, 0.72, 0.25), Color(0.45, 0.85, 0.55),
 	Color(0.40, 0.65, 0.95), Color(0.72, 0.55, 0.95),
@@ -62,6 +62,10 @@ var _stars_label: Label
 var _complete_overlay: Control
 var _complete_stars: Array = []
 var _complete_message: Label
+var _score_panel: Panel
+var _pill: Panel
+var _complete_panel: Panel
+var _feet_y := 698.0
 
 
 # --------------------------------------------------------------- Cards
@@ -91,36 +95,36 @@ class GameCard extends Control:
 			rect.texture = tex
 			rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			rect.position = Vector2(14, 12)
-			rect.size = p_size - Vector2(28, 24)
+			rect.position = Vector2(10, 8)
+			rect.size = p_size - Vector2(20, 16)
 			rect.mouse_filter = MOUSE_FILTER_IGNORE
 			add_child(rect)
 		else:
 			var word_text := str(p_data.get("word", ""))
 			# Shrink long words (e.g. "pemanggang roti") to fit the card.
-			var word_size := 48
+			var word_size := 42
 			if word_text.length() > 13:
-				word_size = 26
+				word_size = 22
 			elif word_text.length() > 10:
-				word_size = 30
+				word_size = 26
 			elif word_text.length() > 8:
-				word_size = 36
+				word_size = 32
 			elif word_text.length() > 6:
-				word_size = 42
+				word_size = 37
 			var word := UiTheme.make_label(word_text, word_size, UiTheme.INK)
-			word.position = Vector2(8, 26)
-			word.size = Vector2(p_size.x - 16, 62)
+			word.position = Vector2(8, 12)
+			word.size = Vector2(p_size.x - 16, 50)
 			word.mouse_filter = MOUSE_FILTER_IGNORE
 			add_child(word)
-			var syll_size := 21 if str(p_data.get("syllables", "")).length() <= 14 else 17
+			var syll_size := 18 if str(p_data.get("syllables", "")).length() <= 14 else 15
 			var syll := UiTheme.make_label(str(p_data.get("syllables", "")), syll_size, Color(0.55, 0.42, 0.25))
-			syll.position = Vector2(8, 92)
-			syll.size = Vector2(p_size.x - 16, 30)
+			syll.position = Vector2(8, 66)
+			syll.size = Vector2(p_size.x - 16, 24)
 			syll.mouse_filter = MOUSE_FILTER_IGNORE
 			add_child(syll)
-		_badge = StarDisplay.new(true, 46.0)
-		_badge.size = Vector2(46, 46)
-		_badge.position = Vector2(p_size.x - 34, -14)
+		_badge = StarDisplay.new(true, 36.0)
+		_badge.size = Vector2(36, 36)
+		_badge.position = Vector2(p_size.x - 26, -10)
 		_badge.visible = false
 		add_child(_badge)
 
@@ -175,19 +179,47 @@ func _fit_background(bg: Sprite2D) -> void:
 	bg.position = vp * 0.5
 
 
+func _word_card_x() -> float:
+	# Word cards hug the right edge at any aspect ratio (expand).
+	return get_viewport_rect().size.x - COL_X - WORD_W
+
+
+func _apply_layout() -> void:
+	# Right-side HUD and the word column stay flush with the right
+	# edge, centre items stay centred — at any window size.
+	var vp := get_viewport_rect().size
+	_feet_y = vp.y - 22.0
+	if _score_panel:
+		_score_panel.position.x = vp.x - 16.0 - _score_panel.size.x
+	if _pill:
+		_pill.position.x = (vp.x - _pill.size.x) * 0.5
+	if _actor:
+		_actor.position = Vector2(vp.x * 0.5, _feet_y)
+	if _complete_panel:
+		# PanelContainer can grow to its content's minimum size (the
+		# autowrapped message spikes it); pin the designed size.
+		_complete_panel.size = Vector2(600, 368)
+		_complete_panel.position = Vector2(
+				(vp.x - _complete_panel.size.x) * 0.5,
+				(vp.y - _complete_panel.size.y) * 0.5)
+	for c in _word_cards:
+		c.position.x = _word_card_x()
+		c.base_pos = c.position
+
+
 func _ready() -> void:
 	var bg := Sprite2D.new()
 	bg.texture = load("res://assets/background_tk.jpg")
 	add_child(bg)
 	_fit_background(bg)
 	get_tree().root.size_changed.connect(_fit_background.bind(bg))
+	get_tree().root.size_changed.connect(_apply_layout)
 
 	_trails = TrailDrawer.new()
 	_trails.painter = Callable(self, "_paint_trails")
 	add_child(_trails)
 
 	_actor = CharacterActor.new()
-	_actor.position = Vector2(640, FEET_Y)
 	add_child(_actor)
 
 	_burst_a = _make_burst()
@@ -198,6 +230,7 @@ func _ready() -> void:
 	_build_hud()
 	_build_complete_overlay()
 	_complete_overlay.visible = false
+	_apply_layout()
 
 
 func _make_burst() -> CPUParticles2D:
@@ -248,6 +281,7 @@ func _build_hud() -> void:
 	var pill := Panel.new()
 	pill.position = Vector2(336, 14)
 	pill.size = Vector2(608, 52)
+	_pill = pill
 	pill.add_theme_stylebox_override("panel",
 		UiTheme.style_box(Color(1, 0.97, 0.88, 0.94), Color(0.55, 0.38, 0.18), 3, 26))
 	add_child(pill)
@@ -261,6 +295,7 @@ func _build_hud() -> void:
 	var score_panel := Panel.new()
 	score_panel.position = Vector2(1004, 14)
 	score_panel.size = Vector2(260, 52)
+	_score_panel = score_panel
 	score_panel.add_theme_stylebox_override("panel",
 		UiTheme.style_box(Color(1, 0.97, 0.88, 0.94), Color(0.55, 0.38, 0.18), 3, 26))
 	add_child(score_panel)
@@ -291,44 +326,43 @@ func _build_complete_overlay() -> void:
 	dim.color = Color(0.10, 0.08, 0.05, 0.45)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_complete_overlay.add_child(dim)
-	var panel := PanelContainer.new()
+	# Plain Panel with manual layout: a PanelContainer grew to its
+	# autowrapped content's minimum size and pushed the title and
+	# stars off the top of the screen.
+	var panel := Panel.new()
 	panel.position = Vector2(340, 176)
 	panel.size = Vector2(600, 368)
-	var style := UiTheme.make_card_style(UiTheme.GOLD, 5)
-	style.content_margin_left = 36
-	style.content_margin_right = 36
-	style.content_margin_top = 28
-	style.content_margin_bottom = 28
-	panel.add_theme_stylebox_override("panel", style)
+	_complete_panel = panel
+	panel.add_theme_stylebox_override("panel", UiTheme.make_card_style(UiTheme.GOLD, 5))
 	_complete_overlay.add_child(panel)
-	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 16)
-	panel.add_child(vbox)
 	var title := UiTheme.make_label("Hebat!", 58, Color(0.72, 0.42, 0.08))
-	vbox.add_child(title)
+	title.position = Vector2(0, 24)
+	title.size = Vector2(600, 72)
+	panel.add_child(title)
 	var stars_row := HBoxContainer.new()
-	stars_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	stars_row.position = Vector2(186, 104)
+	stars_row.size = Vector2(228, 64)
 	stars_row.add_theme_constant_override("separation", 18)
-	vbox.add_child(stars_row)
+	panel.add_child(stars_row)
 	for i in 3:
 		var s := StarDisplay.new(i < 3, 64.0)
 		s.custom_minimum_size = Vector2(64, 64)
 		stars_row.add_child(s)
 		_complete_stars.append(s)
-	_complete_message = UiTheme.make_label("Kamu menghubungkan 3 kata dengan benar!", 27, UiTheme.INK)
+	_complete_message = UiTheme.make_label("Semua kata sudah benar!", 27, UiTheme.INK)
+	_complete_message.position = Vector2(36, 172)
+	_complete_message.size = Vector2(528, 104)
 	_complete_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	vbox.add_child(_complete_message)
-	var btn_row := HBoxContainer.new()
-	btn_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	btn_row.add_theme_constant_override("separation", 16)
-	vbox.add_child(btn_row)
+	panel.add_child(_complete_message)
 	var next_btn := UiTheme.make_button("Ronde Berikutnya", 28)
-	next_btn.custom_minimum_size = Vector2(270, 62)
-	btn_row.add_child(next_btn)
+	next_btn.position = Vector2(52, 282)
+	next_btn.size = Vector2(270, 62)
+	panel.add_child(next_btn)
 	next_btn.pressed.connect(func() -> void: _advance_to_next_round())
 	var menu_btn := UiTheme.make_button("Menu Utama", 28, UiTheme.PAPER, Color(0.55, 0.38, 0.18))
-	menu_btn.custom_minimum_size = Vector2(210, 62)
-	btn_row.add_child(menu_btn)
+	menu_btn.position = Vector2(338, 282)
+	menu_btn.size = Vector2(210, 62)
+	panel.add_child(menu_btn)
 	menu_btn.pressed.connect(func() -> void:
 		_complete_overlay.visible = false
 		exit_to_menu.emit())
@@ -385,7 +419,7 @@ func _new_round() -> void:
 	for w in _round_words:
 		_last_round_ids.append(w["id"])
 
-	for i in mini(3, _round_words.size()):
+	for i in mini(PAIR_COUNT, _round_words.size()):
 		var w: Dictionary = _round_words[i]
 		var pic := GameCard.new(w["id"], "pic", w, Vector2(PIC_W, CARD_H), load(w["texture"]))
 		pic.position = Vector2(COL_X, ROW_Y + i * ROW_STEP)
@@ -401,16 +435,17 @@ func _new_round() -> void:
 		var tmp = word_order[0]
 		word_order[0] = word_order[1]
 		word_order[1] = tmp
-	for i in mini(3, word_order.size()):
+	for i in mini(PAIR_COUNT, word_order.size()):
 		var w: Dictionary = word_order[i]
 		var card := GameCard.new(w["id"], "word", w, Vector2(WORD_W, CARD_H), null)
-		card.position = Vector2(1280.0 - COL_X - WORD_W, ROW_Y + i * ROW_STEP)
+		card.position = Vector2(_word_card_x(), ROW_Y + i * ROW_STEP)
 		card.base_pos = card.position
 		card.modulate.a = 1.0
 		card.scale = Vector2.ONE
 		add_child(card)
 		_word_cards.append(card)
 
+	_apply_layout()
 	_interactive = true
 	_actor.set_pose("idle")
 	_set_instruction("Hubungkan gambar dengan kata yang tepat!")
@@ -434,32 +469,32 @@ func _set_instruction(text: String) -> void:
 		_instruction_label.text = text
 
 
-## Draws 3 words for the current level from a shuffled deck WITHOUT
-## replacement: words already seen this session stay out until the
-## level's deck runs dry, then it reshuffles (still keeping the last
-## round's words out of the first deal back in).
+## Draws PAIR_COUNT words for the current level from a shuffled deck
+## WITHOUT replacement: words already seen this session stay out until
+## the level's deck runs dry, then it reshuffles (still keeping the
+## last round's words out of the first deal back in).
 func _draw_round_words() -> Array:
-	if _deck.size() < 3:
+	if _deck.size() < PAIR_COUNT:
 		var pool: Array = []
 		for w in WordCatalog.pool_for_level(_level):
 			if not _seen_ids.has(w["id"]):
 				pool.append(w)
-		if pool.size() < 3:
+		if pool.size() < PAIR_COUNT:
 			pool = []
 			for w in WordCatalog.pool_for_level(_level):
 				if not _last_round_ids.has(w["id"]):
 					pool.append(w)
-			if pool.size() < 3:
+			if pool.size() < PAIR_COUNT:
 				pool = WordCatalog.pool_for_level(_level)
 		pool.shuffle()
 		_deck = pool
-	if _deck.size() < 3:
+	if _deck.size() < PAIR_COUNT:
 		# Last-resort fallback: deal from the whole catalog so a
 		# round can always be built (never crash on an empty deck).
 		_deck = WordCatalog.all_words().duplicate()
 		_deck.shuffle()
-	var drawn: Array = _deck.slice(0, 3)
-	_deck = _deck.slice(3)
+	var drawn: Array = _deck.slice(0, PAIR_COUNT)
+	_deck = _deck.slice(PAIR_COUNT)
 	for w in drawn:
 		_seen_ids.append(w["id"])
 	return drawn
@@ -608,7 +643,7 @@ func _on_correct(pic: GameCard, wc: GameCard, pts: PackedVector2Array) -> void:
 		if tok == _pose_token and _interactive:
 			_actor.set_pose("idle")
 			_set_instruction("Hubungkan gambar dengan kata yang tepat!")
-	if _matched.size() >= 3 and not _round_finishing:
+	if _matched.size() >= PAIR_COUNT and not _round_finishing:
 		_round_finishing = true
 		_finish_round()
 
@@ -658,20 +693,21 @@ func _finish_round() -> void:
 	_burst_b.position = _actor.global_position + Vector2(0, -80)
 	_burst_b.restart()
 	var tw := create_tween().set_loops(3)
-	tw.tween_property(_actor, "position:y", FEET_Y - 42.0, 0.30).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_property(_actor, "position:y", FEET_Y, 0.36).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_property(_actor, "position:y", _feet_y - 42.0, 0.30).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(_actor, "position:y", _feet_y, 0.36).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	for i in _complete_stars.size():
 		_complete_stars[i].filled = i < stars
 		_complete_stars[i].queue_redraw()
-	var words_text := "%s, %s, dan %s" % [
-		str(word_for_id(_round_words[0]["id"]).get("word", "")).to_upper(),
-		str(word_for_id(_round_words[1]["id"]).get("word", "")).to_upper(),
-		str(word_for_id(_round_words[2]["id"]).get("word", "")).to_upper()]
-	_complete_message.text = "Kamu menghubungkan: %s.\nKata-kata itu sudah benar semua!" % words_text
+	var names: Array = []
+	for w in _round_words:
+		names.append(str(w.get("word", "")).to_upper())
+	var words_text := ", ".join(names.slice(0, names.size() - 1)) + ", dan " + str(names[names.size() - 1])
+	_complete_message.text = "Kamu menghubungkan: %s.\nSemua kata sudah benar!" % words_text
 	if _pending_level_up:
 		_complete_message.text += "\nLevel %d! Kata berikutnya lebih menantang!" % (_level + 1)
 	await get_tree().create_timer(0.7).timeout
 	if tok == _round_token and is_instance_valid(_complete_overlay):
+		_apply_layout()
 		_complete_overlay.visible = true
 
 

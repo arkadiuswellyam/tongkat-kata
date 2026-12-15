@@ -1,6 +1,6 @@
 # Tongkat Kata
 
-A reading game for kids. Three pictures appear on the left and three
+A reading game for kids. Five pictures appear on the left and five
 words on the right — children connect each picture to its matching word
 by drawing a magic trail with the witch's wand.
 
@@ -9,7 +9,7 @@ the `math-duel` project (autoload settings/audio, screens built from code).
 
 ## How to Play
 
-- **Pictures on the left, words on the right** (3 pairs per round). The
+- **Pictures on the left, words on the right** (5 pairs per round). The
   word order is always shuffled.
 - **Drag the trail**: press a picture, drag the rainbow magic trail from
   the witch's wand, and release it on the matching word.
@@ -22,7 +22,7 @@ the `math-duel` project (autoload settings/audio, screens built from code).
   pulses as a hint.
 - The level rises every 4 rounds, and words do not repeat within a
   session until the level's deck runs out.
-- Connect all 3 pairs to finish the round. No mistakes = 3 stars,
+- Connect all 5 pairs to finish the round. No mistakes = 3 stars,
   1–2 mistakes = 2 stars, more = 1 star. Stars are saved between sessions.
 - Press **Menu**/**Pause** (or `Esc`/`P`) to pause at any time.
 
@@ -65,7 +65,8 @@ to help children sound the word out.
 - Skin shop (**Ganti Baju**): 13 full-character skins (the default
   witch plus 12 costume sheets), each with all 6 poses sliced into
   `assets/skins/`; locked skins are bought with stars earned in
-  rounds and stay unlocked forever.
+  rounds (a short Ya/Batal popup confirms the cost and the stars that
+  will remain) and stay unlocked forever.
 - Fullscreen presentation on any screen (landscape, 1280×720 design size).
 
 ## Running in the Editor

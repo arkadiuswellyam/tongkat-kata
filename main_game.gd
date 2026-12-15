@@ -1,6 +1,6 @@
 extends Node2D
-## Tongkat Kata: a reading game for kids. Three pictures appear on the
-## left and three words on the right; the witch draws a magic trail from
+## Tongkat Kata: a reading game for kids. Five pictures appear on the
+## left and five words on the right; the witch draws a magic trail from
 ## each picture to the word that matches it.
 ##
 ## This root is the composition root: it builds the game and menu
@@ -101,13 +101,19 @@ func _run_autotest() -> void:
 		await _wait(0.5)
 		if want_shots:
 			await _screenshot("shot_01c_customize.png")
+		if GameSettings.total_stars >= SkinCatalog.price_of("skin_fairy"):
+			_customize._on_skin_pressed("skin_fairy")
+			await _wait(0.4)
+			if want_shots:
+				await _screenshot("shot_01d_buyconfirm.png")
+			_customize._cancel_buy()
 		_show_menu()
 
 	_show_game()
 	await _wait(0.8)
 	var ids: Array = _game.debug_round_ids()
 	print("TK_ROUND_WORDS %s" % [ids])
-	if ids.size() != 3:
+	if ids.size() != 5:
 		print("TK_AUTOTEST_FAIL bad round ids")
 		get_tree().quit(1)
 		return
@@ -159,12 +165,12 @@ func _run_autotest() -> void:
 	_game._input(release)
 	await _wait(0.7)
 	print("TK_DRAG_MATCHED %d (expect 1)" % _game.debug_matched_count())
-	for i in range(1, 3):
+	for i in range(1, 5):
 		_game.debug_tap_select(ids[i])
 		await _wait(0.25)
 		_game.debug_choose_word(ids[i])
 		await _wait(0.7)
-	print("TK_MATCHED %d (expect 3)" % _game.debug_matched_count())
+	print("TK_MATCHED %d (expect 5)" % _game.debug_matched_count())
 	print("TK_VOICE_FILE %s (expect true)" % str(AudioManager.has_voice(str(ids[0]))))
 	AudioManager.speak_word("baju", "baju")
 	await _wait(0.15)
@@ -174,7 +180,7 @@ func _run_autotest() -> void:
 	if want_shots:
 		await _screenshot("shot_03_complete.png")
 
-	var ok := _game.debug_matched_count() == 3 and _game.debug_complete_visible()
+	var ok := _game.debug_matched_count() == 5 and _game.debug_complete_visible()
 
 	# Next round: new cards must come with ZERO leftover trails.
 	_game.debug_next_round()
@@ -228,7 +234,15 @@ func _run_autotest() -> void:
 	skin_ok = skin_ok and GameSettings.equipped_skin() == "default"
 	# UI regression: pressing a card must never empty the picker grid.
 	skin_ok = skin_ok and _customize._grid.get_child_count() == SkinCatalog.SKIN_ORDER.size()
+	# Buying now asks first: popup appears, Batal keeps stars, Ya buys.
 	_customize._on_skin_pressed("skin_pink")
+	skin_ok = skin_ok and _customize._confirm_root.visible
+	skin_ok = skin_ok and GameSettings.equipped_skin() == "default"
+	_customize._cancel_buy()
+	skin_ok = skin_ok and not _customize._confirm_root.visible
+	skin_ok = skin_ok and GameSettings.equipped_skin() == "default"
+	_customize._on_skin_pressed("skin_pink")
+	_customize._confirm_buy()
 	skin_ok = skin_ok and GameSettings.equipped_skin() == "skin_pink"
 	skin_ok = skin_ok and _customize._grid.get_child_count() == SkinCatalog.SKIN_ORDER.size()
 	GameSettings.equip_skin("default")
