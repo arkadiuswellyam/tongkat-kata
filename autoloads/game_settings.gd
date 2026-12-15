@@ -8,7 +8,8 @@ const SAVE_PATH := "user://tongkat_kata.cfg"
 
 var music_on := true
 var sfx_on := true
-## 0 = Kata Pendek (3-4 huruf), 1 = Kata Sedang (4-5 huruf), 2 = Semua Kata
+## Starting level index: 0 = Level 1, 1 = Level 2, 2 = Level 3.
+## The level then rises automatically every 2 rounds (max Level 4).
 var difficulty := 0
 var total_stars := 0
 var rounds_played := 0

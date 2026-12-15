@@ -14,6 +14,8 @@ TongkatKata-iOS*/
 build/
 export/
 
+assets/raw/
+
 # Screenshots from autotest
 shot_*.png
 shot_*.png.import

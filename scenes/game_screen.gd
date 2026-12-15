@@ -44,6 +44,16 @@ var _interactive := false
 var _paused := false
 var _pose_token := 0
 var _round_finishing := false
+var _round_token := 0
+
+# Level progression: the level rises every 2 completed rounds and words
+# never repeat within a session until the level's deck is exhausted.
+var _level := 1
+var _rounds_at_level := 0
+var _pending_level_up := false
+var _seen_ids: Array = []
+var _deck: Array = []
+var _last_round_ids: Array = []
 
 var _trails: TrailDrawer
 var _instruction_label: Label
@@ -86,12 +96,24 @@ class GameCard extends Control:
 			rect.mouse_filter = MOUSE_FILTER_IGNORE
 			add_child(rect)
 		else:
-			var word := UiTheme.make_label(str(p_data.get("word", "")), 48, UiTheme.INK)
+			var word_text := str(p_data.get("word", ""))
+			# Shrink long words (e.g. "pemanggang roti") to fit the card.
+			var word_size := 48
+			if word_text.length() > 13:
+				word_size = 26
+			elif word_text.length() > 10:
+				word_size = 30
+			elif word_text.length() > 8:
+				word_size = 36
+			elif word_text.length() > 6:
+				word_size = 42
+			var word := UiTheme.make_label(word_text, word_size, UiTheme.INK)
 			word.position = Vector2(8, 26)
 			word.size = Vector2(p_size.x - 16, 62)
 			word.mouse_filter = MOUSE_FILTER_IGNORE
 			add_child(word)
-			var syll := UiTheme.make_label(str(p_data.get("syllables", "")), 21, Color(0.55, 0.42, 0.25))
+			var syll_size := 21 if str(p_data.get("syllables", "")).length() <= 14 else 17
+			var syll := UiTheme.make_label(str(p_data.get("syllables", "")), syll_size, Color(0.55, 0.42, 0.25))
 			syll.position = Vector2(8, 92)
 			syll.size = Vector2(p_size.x - 16, 30)
 			syll.mouse_filter = MOUSE_FILTER_IGNORE
@@ -233,9 +255,10 @@ func _build_hud() -> void:
 	score_panel.add_theme_stylebox_override("panel",
 		UiTheme.style_box(Color(1, 0.97, 0.88, 0.94), Color(0.55, 0.38, 0.18), 3, 26))
 	add_child(score_panel)
-	_round_label = UiTheme.make_label("Ronde 1", 24, UiTheme.INK)
+	_round_label = UiTheme.make_label("Level 1\nRonde 1", 20, UiTheme.INK)
 	_round_label.position = Vector2(14, 0)
 	_round_label.size = Vector2(118, 52)
+	_round_label.add_theme_constant_override("line_spacing", -5)
 	_round_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_round_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	score_panel.add_child(_round_label)
@@ -293,10 +316,7 @@ func _build_complete_overlay() -> void:
 	var next_btn := UiTheme.make_button("Ronde Berikutnya", 28)
 	next_btn.custom_minimum_size = Vector2(270, 62)
 	btn_row.add_child(next_btn)
-	next_btn.pressed.connect(func() -> void:
-		_complete_overlay.visible = false
-		_round_number += 1
-		_new_round())
+	next_btn.pressed.connect(func() -> void: _advance_to_next_round())
 	var menu_btn := UiTheme.make_button("Menu Utama", 28, UiTheme.PAPER, Color(0.55, 0.38, 0.18))
 	menu_btn.custom_minimum_size = Vector2(210, 62)
 	btn_row.add_child(menu_btn)
@@ -310,6 +330,12 @@ func _build_complete_overlay() -> void:
 
 func start_game() -> void:
 	_round_number = 1
+	_level = WordCatalog.start_level(GameSettings.difficulty)
+	_rounds_at_level = 0
+	_pending_level_up = false
+	_seen_ids.clear()
+	_deck.clear()
+	_last_round_ids.clear()
 	_prev_ids = []
 	_new_round()
 
@@ -325,6 +351,7 @@ func set_paused(on: bool) -> void:
 
 
 func _new_round() -> void:
+	_round_token += 1
 	_pose_token += 1
 	_complete_overlay.visible = false
 	for c in _pic_cards:
@@ -344,20 +371,10 @@ func _new_round() -> void:
 	_drag_moved = false
 	_round_finishing = false
 
-	var pool := WordCatalog.pool(GameSettings.difficulty)
-	pool.shuffle()
-	# Avoid dealing the exact same trio twice in a row when possible.
-	for attempt in 6:
-		var ids: Array = []
-		for i in 3:
-			ids.append(pool[i]["id"])
-		if ids != _prev_ids or pool.size() <= 3:
-			break
-		pool.shuffle()
-	_round_words = [pool[0], pool[1], pool[2]]
-	_prev_ids = []
+	_round_words = _draw_round_words()
+	_last_round_ids = []
 	for w in _round_words:
-		_prev_ids.append(w["id"])
+		_last_round_ids.append(w["id"])
 
 	for i in 3:
 		var w: Dictionary = _round_words[i]
@@ -398,7 +415,7 @@ func _new_round() -> void:
 
 func _refresh_hud() -> void:
 	if _round_label:
-		_round_label.text = "Ronde %d" % _round_number
+		_round_label.text = "Level %d\nRonde %d" % [_level, _round_number]
 	if _stars_label:
 		_stars_label.text = str(GameSettings.total_stars)
 
@@ -406,6 +423,43 @@ func _refresh_hud() -> void:
 func _set_instruction(text: String) -> void:
 	if _instruction_label:
 		_instruction_label.text = text
+
+
+## Draws 3 words for the current level from a shuffled deck WITHOUT
+## replacement: words already seen this session stay out until the
+## level's deck runs dry, then it reshuffles (still keeping the last
+## round's words out of the first deal back in).
+func _draw_round_words() -> Array:
+	if _deck.size() < 3:
+		var pool: Array = []
+		for w in WordCatalog.pool_for_level(_level):
+			if not _seen_ids.has(w["id"]):
+				pool.append(w)
+		if pool.size() < 3:
+			pool = []
+			for w in WordCatalog.pool_for_level(_level):
+				if not _last_round_ids.has(w["id"]):
+					pool.append(w)
+			if pool.size() < 3:
+				pool = WordCatalog.pool_for_level(_level)
+		pool.shuffle()
+		_deck = pool
+	var drawn: Array = _deck.slice(0, 3)
+	_deck = _deck.slice(3)
+	for w in drawn:
+		_seen_ids.append(w["id"])
+	return drawn
+
+
+func _advance_to_next_round() -> void:
+	_complete_overlay.visible = false
+	if _pending_level_up:
+		_level += 1
+		_rounds_at_level = 0
+		_pending_level_up = false
+		_deck.clear() # leftover cards belong to the previous level
+	_round_number += 1
+	_new_round()
 
 
 func word_for_id(id: String) -> Dictionary:
@@ -569,9 +623,10 @@ func _on_wrong(pic: GameCard, wc: GameCard, pts: PackedVector2Array) -> void:
 
 
 func _finish_round() -> void:
+	var tok := _round_token
 	_interactive = false
 	await get_tree().create_timer(1.15).timeout
-	if not visible:
+	if tok != _round_token or not visible:
 		return
 	var stars := 3
 	if _wrong_count == 1 or _wrong_count == 2:
@@ -579,6 +634,8 @@ func _finish_round() -> void:
 	elif _wrong_count > 2:
 		stars = 1
 	GameSettings.add_stars(stars)
+	_rounds_at_level += 1
+	_pending_level_up = _rounds_at_level >= 2 and _level < WordCatalog.MAX_LEVEL
 	_refresh_hud()
 	_actor.set_pose("celebrate")
 	AudioManager.play_win()
@@ -597,8 +654,10 @@ func _finish_round() -> void:
 		str(word_for_id(_round_words[1]["id"]).get("word", "")).to_upper(),
 		str(word_for_id(_round_words[2]["id"]).get("word", "")).to_upper()]
 	_complete_message.text = "Kamu menghubungkan: %s.\nKata-kata itu sudah benar semua!" % words_text
+	if _pending_level_up:
+		_complete_message.text += "\nLevel %d! Kata berikutnya lebih menantang!" % (_level + 1)
 	await get_tree().create_timer(0.7).timeout
-	if is_instance_valid(_complete_overlay):
+	if tok == _round_token and is_instance_valid(_complete_overlay):
 		_complete_overlay.visible = true
 
 
@@ -747,6 +806,8 @@ func debug_completed_trail_count() -> int:
 
 
 func debug_next_round() -> void:
-	_complete_overlay.visible = false
-	_round_number += 1
-	_new_round()
+	_advance_to_next_round()
+
+
+func debug_level() -> int:
+	return _level

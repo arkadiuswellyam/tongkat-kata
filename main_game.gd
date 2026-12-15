@@ -158,6 +158,30 @@ func _run_autotest() -> void:
 	ok = ok and _game.debug_completed_trail_count() == 0
 	if want_shots:
 		await _screenshot("shot_05_round2.png")
+
+	# Complete round 2 as well: advancing must raise the level to 2 and
+	# round 3's words must not repeat anything from rounds 1-2.
+	var ids2: Array = _game.debug_round_ids()
+	var seen_before := ids.duplicate()
+	seen_before.append_array(ids2)
+	for id in ids2:
+		_game.debug_tap_select(id)
+		await _wait(0.15)
+		_game.debug_choose_word(id)
+		await _wait(0.5)
+	await _wait(2.4)
+	_game.debug_next_round()
+	await _wait(0.5)
+	var ids3: Array = _game.debug_round_ids()
+	var disjoint := true
+	for id in ids3:
+		if seen_before.has(id) or int(_game.word_for_id(id).get("level", 0)) != 2:
+			disjoint = false
+	print("TK_LEVEL %d (expect 2) all_level2_disjoint=%s trails=%d ids3=%s" % [
+		_game.debug_level(), str(disjoint), _game.debug_completed_trail_count(), str(ids3)])
+	ok = ok and _game.debug_level() == 2 and disjoint and _game.debug_completed_trail_count() == 0
+	if want_shots:
+		await _screenshot("shot_06_level2.png")
 	print("TK_AUTOTEST_%s stars=%d complete_visible=%s" % [
 		"PASS" if ok else "FAIL", GameSettings.total_stars, str(_game.debug_complete_visible())])
 	get_tree().quit(0 if ok else 1)
