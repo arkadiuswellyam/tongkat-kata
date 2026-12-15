@@ -13,12 +13,9 @@ var sfx_on := true
 var difficulty := 0
 var total_stars := 0
 var rounds_played := 0
-## Costumes bought with stars and the equipped item per slot
-## ("hat" / "body" / "shoes"), see data/costume_catalog.gd.
-var owned_costumes: Array = ["witch_hat", "red_shoes"]
-var eq_hat := "witch_hat"
-var eq_body := "body_none"
-var eq_shoes := "red_shoes"
+## Full-character skins bought with stars, see data/skin_catalog.gd.
+var owned_skins: Array = ["default"]
+var eq_skin := "default"
 
 
 func _ready() -> void:
@@ -35,17 +32,14 @@ func load_settings() -> void:
 	difficulty = clampi(int(cfg.get_value("game", "difficulty", 0)), 0, 2)
 	total_stars = int(cfg.get_value("game", "total_stars", 0))
 	rounds_played = int(cfg.get_value("game", "rounds_played", 0))
-	var owned_csv := str(cfg.get_value("costume", "owned", "witch_hat,red_shoes"))
-	owned_costumes = []
+	var owned_csv := str(cfg.get_value("skin", "owned", "default"))
+	owned_skins = []
 	for id in owned_csv.split(","):
-		if id != "" and CostumeCatalog.has_item(id) and not owned_costumes.has(id):
-			owned_costumes.append(id)
-	for id in CostumeCatalog.FREE_ITEMS:
-		if not owned_costumes.has(id):
-			owned_costumes.append(id)
-	eq_hat = _valid_equipped(str(cfg.get_value("costume", "eq_hat", "witch_hat")), "hat")
-	eq_body = _valid_equipped(str(cfg.get_value("costume", "eq_body", "body_none")), "body")
-	eq_shoes = _valid_equipped(str(cfg.get_value("costume", "eq_shoes", "red_shoes")), "shoes")
+		if id != "" and SkinCatalog.has_skin(id) and not owned_skins.has(id):
+			owned_skins.append(id)
+	if not owned_skins.has("default"):
+		owned_skins.append("default")
+	eq_skin = _valid_skin(str(cfg.get_value("skin", "eq", "default")))
 
 
 func save() -> void:
@@ -56,12 +50,10 @@ func save() -> void:
 	cfg.set_value("game", "total_stars", total_stars)
 	cfg.set_value("game", "rounds_played", rounds_played)
 	var owned_parts := PackedStringArray()
-	for id in owned_costumes:
+	for id in owned_skins:
 		owned_parts.append(str(id))
-	cfg.set_value("costume", "owned", ",".join(owned_parts))
-	cfg.set_value("costume", "eq_hat", eq_hat)
-	cfg.set_value("costume", "eq_body", eq_body)
-	cfg.set_value("costume", "eq_shoes", eq_shoes)
+	cfg.set_value("skin", "owned", ",".join(owned_parts))
+	cfg.set_value("skin", "eq", eq_skin)
 	cfg.save(SAVE_PATH)
 
 
@@ -94,57 +86,38 @@ func spend_stars(amount: int) -> bool:
 	return true
 
 
-func owns_costume(id: String) -> bool:
-	return CostumeCatalog.is_free(id) or owned_costumes.has(id)
+func owns_skin(id: String) -> bool:
+	return id == "default" or owned_skins.has(id)
 
 
-func equipped_costume(slot: String) -> String:
-	match slot:
-		"hat":
-			return eq_hat
-		"body":
-			return eq_body
-		"shoes":
-			return eq_shoes
-	return ""
+func equipped_skin() -> String:
+	return eq_skin
 
 
-func equip_costume(id: String) -> void:
-	if not owns_costume(id):
+func equip_skin(id: String) -> void:
+	if not SkinCatalog.has_skin(id) or not owns_skin(id):
 		return
-	match CostumeCatalog.slot_of(id):
-		"hat":
-			eq_hat = id
-		"body":
-			eq_body = id
-		"shoes":
-			eq_shoes = id
-		_:
-			return
+	eq_skin = id
 	changed.emit()
 
 
 ## Buys with stars and equips right away. Returns false without
 ## charging anything when the star balance is too low.
-func buy_costume(id: String) -> bool:
-	if owns_costume(id):
-		equip_costume(id)
-		return true
-	if not spend_stars(CostumeCatalog.price_of(id)):
+func buy_skin(id: String) -> bool:
+	if not SkinCatalog.has_skin(id):
 		return false
-	owned_costumes.append(id)
+	if owns_skin(id):
+		equip_skin(id)
+		return true
+	if not spend_stars(SkinCatalog.price_of(id)):
+		return false
+	owned_skins.append(id)
 	changed.emit()
-	equip_costume(id)
+	equip_skin(id)
 	return true
 
 
-func _valid_equipped(id: String, slot: String) -> String:
-	if CostumeCatalog.has_item(id) and CostumeCatalog.slot_of(id) == slot and owns_costume(id):
+func _valid_skin(id: String) -> String:
+	if SkinCatalog.has_skin(id) and owns_skin(id):
 		return id
-	match slot:
-		"hat":
-			return "witch_hat"
-		"body":
-			return "body_none"
-		_:
-			return "red_shoes"
+	return "default"

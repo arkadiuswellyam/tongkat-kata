@@ -62,10 +62,10 @@ to help children sound the word out.
   generated with Edge TTS by `tools/generate_voice.py`), with OS TTS
   in Indonesian as fallback when a file is missing.
 - Settings saved automatically: reading level, music, sound, stars.
-- Dress-up shop (**Ganti Baju**): 30 costumes (8 hats, 18 outfits,
-  4 shoes) sliced per pose into `assets/costumes/`; locked items are
-  bought with stars earned in rounds, owned items stay unlocked, and
-  every slot follows all 6 witch poses.
+- Skin shop (**Ganti Baju**): 5 full-character skins (the default
+  witch plus 4 costume sheets), each with all 6 poses sliced into
+  `assets/skins/`; locked skins are bought with stars earned in
+  rounds and stay unlocked forever.
 - Fullscreen presentation on any screen (landscape, 1280×720 design size).
 
 ## Running in the Editor
@@ -103,11 +103,12 @@ Godot --headless --path . --script res://tools/slice_words.gd -- \
   --contact-prefix newwords
 ```
 
-Costume sheets (`assets/source/costumes/sheet01.png`–`sheet10.png`,
-6 poses × 3 items each) are sliced by `tools/slice_costumes.gd` into
-`assets/costumes/<item>_<pose>.png`; item names, star prices, and
-per-pose placement calibration live in `data/costume_catalog.gd`
-(check composites with `tools/preview_costumes.gd`).
+Skin sheets (`assets/source/skins/<skin_id>.png`, one row of the
+6 poses) are sliced by `tools/slice_skins.gd` into
+`assets/skins/<skin_id>/<pose>.png`; names, star prices, and
+per-skin pose calibration (wand tip / feet / center overrides)
+live in `data/skin_catalog.gd` (check composites with
+`tools/preview_skins.gd`).
 
 Output: `assets/words/<word>.png`, `assets/char/<pose>.png`, plus
 contact-sheet previews in `assets/preview/` (including one contact

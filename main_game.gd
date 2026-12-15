@@ -211,37 +211,36 @@ func _run_autotest() -> void:
 	ok = ok and _game.debug_level() == 2 and disjoint and _game.debug_completed_trail_count() == 0
 	if want_shots:
 		await _screenshot("shot_06_level2.png")
-	# Costume shop: buy/equip/persist with stars, and actor layers follow.
+	# Skin shop: buy/equip/persist with stars, actor textures follow.
 	var saved_stars := GameSettings.total_stars
-	var saved_owned: Array = GameSettings.owned_costumes.duplicate()
-	var saved_eq := [GameSettings.eq_hat, GameSettings.eq_body, GameSettings.eq_shoes]
+	var saved_owned: Array = GameSettings.owned_skins.duplicate()
+	var saved_skin := GameSettings.eq_skin
 	GameSettings.total_stars = 60
 	GameSettings.changed.emit()
-	var costume_ok := GameSettings.buy_costume("crown")
-	costume_ok = costume_ok and GameSettings.owns_costume("crown")
-	costume_ok = costume_ok and GameSettings.equipped_costume("hat") == "crown"
-	costume_ok = costume_ok and GameSettings.total_stars == 40
-	costume_ok = costume_ok and _menu._actor.costume_layer_texture("hat") != null
-	costume_ok = costume_ok and _game._actor.costume_layer_texture("hat") != null
-	GameSettings.equip_costume("witch_hat")
-	costume_ok = costume_ok and GameSettings.equipped_costume("hat") == "witch_hat"
+	var skin_ok := GameSettings.buy_skin("skin_fairy")
+	skin_ok = skin_ok and GameSettings.owns_skin("skin_fairy")
+	skin_ok = skin_ok and GameSettings.equipped_skin() == "skin_fairy"
+	skin_ok = skin_ok and GameSettings.total_stars == 30
+	skin_ok = skin_ok and _menu._actor.debug_skin_id() == "skin_fairy"
+	skin_ok = skin_ok and _game._actor.debug_skin_id() == "skin_fairy"
+	skin_ok = skin_ok and _game._actor.debug_texture("idle") != null
+	GameSettings.equip_skin("default")
+	skin_ok = skin_ok and GameSettings.equipped_skin() == "default"
 	GameSettings.save()
 	GameSettings.load_settings()
-	costume_ok = costume_ok and GameSettings.owns_costume("crown")
+	skin_ok = skin_ok and GameSettings.owns_skin("skin_fairy")
 	GameSettings.total_stars = 0
 	GameSettings.changed.emit()
-	costume_ok = costume_ok and not GameSettings.buy_costume("astro_suit")
-	costume_ok = costume_ok and not GameSettings.owns_costume("astro_suit") and GameSettings.total_stars == 0
-	print("TK_COSTUME_%s hat=%s stars=%d" % [
-		"PASS" if costume_ok else "FAIL", GameSettings.equipped_costume("hat"), GameSettings.total_stars])
+	skin_ok = skin_ok and not GameSettings.buy_skin("skin_mage")
+	skin_ok = skin_ok and not GameSettings.owns_skin("skin_mage") and GameSettings.total_stars == 0
+	print("TK_SKIN_%s eq=%s stars=%d" % [
+		"PASS" if skin_ok else "FAIL", GameSettings.equipped_skin(), GameSettings.total_stars])
 	# Restore the player's real save data.
 	GameSettings.total_stars = saved_stars
-	GameSettings.owned_costumes = saved_owned
-	GameSettings.eq_hat = saved_eq[0]
-	GameSettings.eq_body = saved_eq[1]
-	GameSettings.eq_shoes = saved_eq[2]
+	GameSettings.owned_skins = saved_owned
+	GameSettings.eq_skin = saved_skin
 	GameSettings.changed.emit()
-	ok = ok and costume_ok
+	ok = ok and skin_ok
 	print("TK_AUTOTEST_%s stars=%d complete_visible=%s" % [
 		"PASS" if ok else "FAIL", GameSettings.total_stars, str(_game.debug_complete_visible())])
 	get_tree().quit(0 if ok else 1)
