@@ -148,7 +148,16 @@ func _run_autotest() -> void:
 	await _wait(2.4)
 	if want_shots:
 		await _screenshot("shot_03_complete.png")
+
 	var ok := _game.debug_matched_count() == 3 and _game.debug_complete_visible()
+
+	# Next round: new cards must come with ZERO leftover trails.
+	_game.debug_next_round()
+	await _wait(0.6)
+	print("TK_ROUND2_TRAILS %d (expect 0)" % _game.debug_completed_trail_count())
+	ok = ok and _game.debug_completed_trail_count() == 0
+	if want_shots:
+		await _screenshot("shot_05_round2.png")
 	print("TK_AUTOTEST_%s stars=%d complete_visible=%s" % [
 		"PASS" if ok else "FAIL", GameSettings.total_stars, str(_game.debug_complete_visible())])
 	get_tree().quit(0 if ok else 1)

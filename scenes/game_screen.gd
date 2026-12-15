@@ -146,7 +146,9 @@ func _ready() -> void:
 	var bg := Sprite2D.new()
 	bg.texture = load("res://assets/background_tk.jpg")
 	bg.position = Vector2(640, 360)
-	bg.scale = Vector2.ONE * (1280.0 / bg.texture.get_width())
+	# Oversize the background so letterbox bars on non-16:9 screens are
+	# filled with the garden image instead of flat clear color.
+	bg.scale = Vector2.ONE * (1920.0 / bg.texture.get_width())
 	add_child(bg)
 
 	_trails = TrailDrawer.new()
@@ -387,6 +389,11 @@ func _new_round() -> void:
 	_actor.set_pose("idle")
 	_set_instruction("Hubungkan gambar dengan kata yang tepat!")
 	_refresh_hud()
+	# Force the trail layer to repaint: clearing the trail arrays alone
+	# does not invalidate the canvas item, so last round's lines would
+	# otherwise stay on screen over the new round.
+	if _trails != null:
+		_trails.queue_redraw()
 
 
 func _refresh_hud() -> void:
@@ -733,3 +740,13 @@ func debug_matched_count() -> int:
 
 func debug_complete_visible() -> bool:
 	return _complete_overlay.visible
+
+
+func debug_completed_trail_count() -> int:
+	return _completed_trails.size()
+
+
+func debug_next_round() -> void:
+	_complete_overlay.visible = false
+	_round_number += 1
+	_new_round()

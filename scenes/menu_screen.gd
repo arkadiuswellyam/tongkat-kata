@@ -18,7 +18,9 @@ func _ready() -> void:
 	var bg := Sprite2D.new()
 	bg.texture = load("res://assets/background_tk.jpg")
 	bg.position = Vector2(640, 360)
-	bg.scale = Vector2.ONE * (1280.0 / bg.texture.get_width())
+	# Oversize the background so letterbox bars on non-16:9 screens are
+	# filled with the garden image instead of flat clear color.
+	bg.scale = Vector2.ONE * (1920.0 / bg.texture.get_width())
 	add_child(bg)
 
 	var trails := TrailDrawer.new()
