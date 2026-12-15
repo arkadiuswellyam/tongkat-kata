@@ -20,7 +20,7 @@ the `math-duel` project (autoload settings/audio, screens built from code).
 - Wrong: the trail fades out gently, the little witch scratches her
   head, and after two misses on the same picture the correct word card
   pulses as a hint.
-- The level rises every 2 rounds, and words do not repeat within a
+- The level rises every 4 rounds, and words do not repeat within a
   session until the level's deck runs out.
 - Connect all 3 pairs to finish the round. No mistakes = 3 stars,
   1–2 mistakes = 2 stars, more = 1 star. Stars are saved between sessions.
@@ -31,7 +31,7 @@ the `math-duel` project (autoload settings/audio, screens built from code).
 277 pictured words are arranged into 3 levels following a phonics
 progression — basic sounds first, then final consonants, then merged
 digraph sounds (`ng`/`ny`) and longer words. The menu chooses the
-**starting level**; the level then rises automatically every 2 rounds
+**starting level**; the level then rises automatically every 4 rounds
 (up to Level 3). Words are dealt from a shuffled deck without
 replacement, so a word never repeats within a session until its
 level's deck runs out (the last round's words are always held out of

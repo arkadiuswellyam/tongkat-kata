@@ -73,11 +73,17 @@ static func _entry(word: String, syllables: String, level: int) -> Dictionary:
 	}
 
 
-## Words of one level whose picture exists in the build.
+## Words of one level. Deliberately NOT filtered by picture
+## existence: in exported Android builds ResourceLoader.exists()
+## on the source .png path returns false for imported textures
+## (only the .import remap + imported data are packed), which
+## would empty the pool and crash the round setup. Textures are
+## loaded by path when cards are built; a missing picture would
+## only blank that one card, never break the round.
 static func pool_for_level(level: int) -> Array:
 	var out: Array = []
 	for w in all_words():
-		if int(w["level"]) == level and ResourceLoader.exists(w["texture"]):
+		if int(w["level"]) == level:
 			out.append(w)
 	return out
 
@@ -93,6 +99,6 @@ static func level_title(level: int) -> String:
 
 
 ## Menu selector chooses the STARTING level (0 -> Level 1, 1 -> Level 2,
-## 2 -> Level 3); the level then rises automatically every 2 rounds.
+## 2 -> Level 3); the level then rises automatically every 4 rounds.
 static func start_level(difficulty: int) -> int:
 	return clampi(difficulty + 1, 1, MAX_LEVEL)

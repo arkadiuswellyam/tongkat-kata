@@ -9,7 +9,7 @@ const SAVE_PATH := "user://tongkat_kata.cfg"
 var music_on := true
 var sfx_on := true
 ## Starting level index: 0 = Level 1, 1 = Level 2, 2 = Level 3.
-## The level then rises automatically every 2 rounds (max Level 4).
+## The level then rises automatically every 4 rounds (max Level 3).
 var difficulty := 0
 var total_stars := 0
 var rounds_played := 0

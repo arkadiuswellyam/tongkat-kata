@@ -46,7 +46,7 @@ var _pose_token := 0
 var _round_finishing := false
 var _round_token := 0
 
-# Level progression: the level rises every 2 completed rounds and words
+# Level progression: the level rises every 4 completed rounds and words
 # never repeat within a session until the level's deck is exhausted.
 var _level := 1
 var _rounds_at_level := 0
@@ -376,7 +376,7 @@ func _new_round() -> void:
 	for w in _round_words:
 		_last_round_ids.append(w["id"])
 
-	for i in 3:
+	for i in mini(3, _round_words.size()):
 		var w: Dictionary = _round_words[i]
 		var pic := GameCard.new(w["id"], "pic", w, Vector2(PIC_W, CARD_H), load(w["texture"]))
 		pic.position = Vector2(COL_X, ROW_Y + i * ROW_STEP)
@@ -388,11 +388,11 @@ func _new_round() -> void:
 
 	var word_order := _round_words.duplicate()
 	word_order.shuffle()
-	if word_order[0]["id"] == _round_words[0]["id"] and word_order[1]["id"] == _round_words[1]["id"]:
+	if word_order.size() >= 2 and _round_words.size() >= 2 and word_order[0]["id"] == _round_words[0]["id"] and word_order[1]["id"] == _round_words[1]["id"]:
 		var tmp = word_order[0]
 		word_order[0] = word_order[1]
 		word_order[1] = tmp
-	for i in 3:
+	for i in mini(3, word_order.size()):
 		var w: Dictionary = word_order[i]
 		var card := GameCard.new(w["id"], "word", w, Vector2(WORD_W, CARD_H), null)
 		card.position = Vector2(1280.0 - COL_X - WORD_W, ROW_Y + i * ROW_STEP)
@@ -444,6 +444,11 @@ func _draw_round_words() -> Array:
 				pool = WordCatalog.pool_for_level(_level)
 		pool.shuffle()
 		_deck = pool
+	if _deck.size() < 3:
+		# Last-resort fallback: deal from the whole catalog so a
+		# round can always be built (never crash on an empty deck).
+		_deck = WordCatalog.all_words().duplicate()
+		_deck.shuffle()
 	var drawn: Array = _deck.slice(0, 3)
 	_deck = _deck.slice(3)
 	for w in drawn:
@@ -635,7 +640,7 @@ func _finish_round() -> void:
 		stars = 1
 	GameSettings.add_stars(stars)
 	_rounds_at_level += 1
-	_pending_level_up = _rounds_at_level >= 2 and _level < WordCatalog.MAX_LEVEL
+	_pending_level_up = _rounds_at_level >= 4 and _level < WordCatalog.MAX_LEVEL
 	_refresh_hud()
 	_actor.set_pose("celebrate")
 	AudioManager.play_win()

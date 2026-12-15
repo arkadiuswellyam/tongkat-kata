@@ -62,7 +62,7 @@ func _ready() -> void:
 	add_child(play_btn)
 	play_btn.pressed.connect(func() -> void: play_requested.emit())
 
-	var diff_label := UiTheme.make_label("Mulai dari (naik tiap 2 ronde):", 25, Color(1, 1, 1), 8, Color(0.30, 0.20, 0.08))
+	var diff_label := UiTheme.make_label("Mulai dari (naik tiap 4 ronde):", 25, Color(1, 1, 1), 8, Color(0.30, 0.20, 0.08))
 	diff_label.position = Vector2(84, 532)
 	diff_label.size = Vector2(436, 36)
 	diff_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -194,7 +194,7 @@ func _build_help_overlay() -> void:
 		"2. Tarik garis ajaib dari gambar ke kata yang tepat di kanan.\n" +
 		"3. Atau ketuk gambar dulu, lalu ketuk kata yang cocok.\n\n" +
 		"Kata yang sudah muncul tidak berulang lagi di ronde berikutnya.\n" +
-		"Level naik setiap 2 ronde — kata makin panjang dan menantang!\n\n" +
+		"Level naik setiap 4 ronde — kata makin panjang dan menantang!\n\n" +
 		"Hubungkan 3 gambar dalam satu ronde. Semakin sedikit salah,\nsemakin banyak bintang yang kamu dapat!", 26, UiTheme.INK)
 	body.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	body.autowrap_mode = TextServer.AUTOWRAP_OFF
