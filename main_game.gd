@@ -1,0 +1,154 @@
+extends Node2D
+## Tongkat Kata: a reading game for kids. Three pictures appear on the
+## left and three words on the right; the witch draws a magic trail from
+## each picture to the word that matches it.
+##
+## This root is the composition root: it builds the game and menu
+## screens plus the pause overlay, wires their signals, and routes
+## navigation between them. All UI is built from code.
+##
+## Smoke test: run with `--autotest` (add `--screenshot` to also save
+## shot_*.png frames of menu, selection, and round-complete states).
+
+var _game: GameScreen
+var _menu: MenuScreen
+var _pause: PauseScreen
+
+
+func _ready() -> void:
+	_game = GameScreen.new()
+	add_child(_game)
+
+	_menu = MenuScreen.new()
+	add_child(_menu)
+
+	_pause = PauseScreen.new()
+	add_child(_pause)
+
+	_game.visible = false
+	_game.exit_to_menu.connect(_show_menu)
+	_game.pause_requested.connect(func() -> void:
+		_game.set_paused(true)
+		_pause.show_pause())
+	_menu.play_requested.connect(_show_game)
+	_pause.resume_requested.connect(func() -> void: _game.set_paused(false))
+	_pause.restart_requested.connect(func() -> void:
+		_game.set_paused(false)
+		_game.restart_round())
+	_pause.menu_requested.connect(_show_menu)
+
+	if OS.get_cmdline_user_args().has("--autotest"):
+		_run_autotest.call_deferred()
+
+
+func _show_game() -> void:
+	_menu.visible = false
+	_game.visible = true
+	_game.set_paused(false)
+	_game.start_game()
+
+
+func _show_menu() -> void:
+	_game.set_paused(false)
+	_pause.hide_pause()
+	_game.visible = false
+	_menu.visible = true
+	_menu.refresh()
+
+
+# ------------------------------------------------------------- Autotest
+
+func _wait(seconds: float) -> void:
+	await get_tree().create_timer(seconds).timeout
+
+
+func _screenshot(name: String) -> void:
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	if img != null:
+		img.save_png("res://%s" % name)
+		print("TK_SHOT " + name)
+
+
+func _run_autotest() -> void:
+	var args := OS.get_cmdline_user_args()
+	var want_shots := args.has("--screenshot")
+	print("TK_AUTOTEST_START")
+	if want_shots:
+		await _wait(1.2)
+		await _screenshot("shot_01_menu.png")
+		_menu._help_overlay.visible = true
+		await _wait(0.4)
+		await _screenshot("shot_01b_help.png")
+		_menu._help_overlay.visible = false
+
+	_show_game()
+	await _wait(0.8)
+	var ids: Array = _game.debug_round_ids()
+	print("TK_ROUND_WORDS %s" % [ids])
+	if ids.size() != 3:
+		print("TK_AUTOTEST_FAIL bad round ids")
+		get_tree().quit(1)
+		return
+
+	# One deliberate wrong try: picture 0 pointed at another word.
+	_game.debug_tap_select(ids[0])
+	await _wait(0.3)
+	if want_shots:
+		await _screenshot("shot_02_selected.png")
+	_game.debug_choose_word(ids[1])
+	await _wait(0.7)
+	print("TK_WRONG_COUNT %d (expect 1)" % _game.debug_wrong_count())
+	if _game.debug_wrong_count() != 1:
+		print("TK_AUTOTEST_FAIL wrong attempt not counted")
+		get_tree().quit(1)
+		return
+
+	# Pause overlay round-trip.
+	_game.set_paused(true)
+	_pause.show_pause()
+	await _wait(0.4)
+	if want_shots:
+		await _screenshot("shot_04_pause.png")
+	_pause.hide_pause()
+	_game.set_paused(false)
+	await _wait(0.2)
+
+	# Now connect every picture correctly. The first pair goes through
+	# the real press-move-release drag path with synthetic input events.
+	var pic_pos: Vector2 = _game.debug_card_center("pic", ids[0])
+	var word_pos: Vector2 = _game.debug_card_center("word", ids[0])
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	press.position = pic_pos
+	_game._input(press)
+	await _wait(0.15)
+	for step in 6:
+		var move := InputEventMouseMotion.new()
+		move.position = pic_pos.lerp(word_pos, float(step + 1) / 6.0) + Vector2(0, -30)
+		_game._input(move)
+		await _wait(0.05)
+	if want_shots:
+		await _screenshot("shot_02_drag.png")
+	var release := InputEventMouseButton.new()
+	release.button_index = MOUSE_BUTTON_LEFT
+	release.pressed = false
+	release.position = word_pos
+	_game._input(release)
+	await _wait(0.7)
+	print("TK_DRAG_MATCHED %d (expect 1)" % _game.debug_matched_count())
+	for i in range(1, 3):
+		_game.debug_tap_select(ids[i])
+		await _wait(0.25)
+		_game.debug_choose_word(ids[i])
+		await _wait(0.7)
+	print("TK_MATCHED %d (expect 3)" % _game.debug_matched_count())
+
+	await _wait(2.4)
+	if want_shots:
+		await _screenshot("shot_03_complete.png")
+	var ok := _game.debug_matched_count() == 3 and _game.debug_complete_visible()
+	print("TK_AUTOTEST_%s stars=%d complete_visible=%s" % [
+		"PASS" if ok else "FAIL", GameSettings.total_stars, str(_game.debug_complete_visible())])
+	get_tree().quit(0 if ok else 1)
