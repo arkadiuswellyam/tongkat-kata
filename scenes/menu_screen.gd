@@ -5,6 +5,7 @@ extends Node2D
 ## right side, bouncing over the garden path.
 
 signal play_requested
+signal customize_requested
 
 var _actor: CharacterActor
 var _stars_count_label: Label
@@ -61,6 +62,12 @@ func _ready() -> void:
 	play_btn.size = Vector2(436, 78)
 	add_child(play_btn)
 	play_btn.pressed.connect(func() -> void: play_requested.emit())
+
+	var dress_btn := UiTheme.make_button("Ganti Baju", 30)
+	dress_btn.position = Vector2(548, 438)
+	dress_btn.size = Vector2(250, 78)
+	add_child(dress_btn)
+	dress_btn.pressed.connect(func() -> void: customize_requested.emit())
 
 	var diff_label := UiTheme.make_label("Mulai dari (naik tiap 4 ronde):", 25, Color(1, 1, 1), 8, Color(0.30, 0.20, 0.08))
 	diff_label.position = Vector2(84, 532)

@@ -62,6 +62,10 @@ to help children sound the word out.
   generated with Edge TTS by `tools/generate_voice.py`), with OS TTS
   in Indonesian as fallback when a file is missing.
 - Settings saved automatically: reading level, music, sound, stars.
+- Dress-up shop (**Ganti Baju**): 30 costumes (8 hats, 18 outfits,
+  4 shoes) sliced per pose into `assets/costumes/`; locked items are
+  bought with stars earned in rounds, owned items stay unlocked, and
+  every slot follows all 6 witch poses.
 - Fullscreen presentation on any screen (landscape, 1280×720 design size).
 
 ## Running in the Editor
@@ -98,6 +102,12 @@ Godot --headless --path . --script res://tools/slice_words.gd -- \
   --sheet-prefix new_sheet \
   --contact-prefix newwords
 ```
+
+Costume sheets (`assets/source/costumes/sheet01.png`–`sheet10.png`,
+6 poses × 3 items each) are sliced by `tools/slice_costumes.gd` into
+`assets/costumes/<item>_<pose>.png`; item names, star prices, and
+per-pose placement calibration live in `data/costume_catalog.gd`
+(check composites with `tools/preview_costumes.gd`).
 
 Output: `assets/words/<word>.png`, `assets/char/<pose>.png`, plus
 contact-sheet previews in `assets/preview/` (including one contact

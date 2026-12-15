@@ -24,6 +24,13 @@ var bob_enabled := true
 var _sprite: Sprite2D
 var _sparkles: CPUParticles2D
 var _textures: Dictionary = {}
+# Costume layers (children of _sprite, in draw order body < shoes <
+# hat). They follow the current pose and the equipped items in
+# GameSettings; see CostumeCatalog for placement math.
+var _layer_body: Sprite2D
+var _layer_shoes: Sprite2D
+var _layer_hat: Sprite2D
+var _costume_cache: Dictionary = {}
 var _pose := "idle"
 var _base_y := 0.0
 var _time := 0.0
@@ -49,6 +56,11 @@ func _ready() -> void:
 	_sparkles.color = Color(1.0, 0.85, 0.35, 0.9)
 	_sparkles.texture = _make_dot_texture()
 	_sprite.add_child(_sparkles)
+	_layer_body = _make_layer()
+	_layer_shoes = _make_layer()
+	_layer_hat = _make_layer()
+	if not GameSettings.changed.is_connected(_refresh_costume):
+		GameSettings.changed.connect(_refresh_costume)
 	set_pose("idle")
 
 
@@ -80,6 +92,7 @@ func set_pose(pose: String) -> void:
 	_sprite.position = Vector2(-(center_frac - 0.5) * w * s, _base_y)
 	var tip: Vector2 = data[1]
 	_sparkles.position = Vector2((tip.x - 0.5) * w, (tip.y - 0.5) * h)
+	_layout_layers(pose, tex)
 
 
 func current_pose() -> String:
@@ -99,6 +112,76 @@ func wand_tip() -> Vector2:
 
 func burst_at_wand() -> void:
 	_sparkles.restart()
+
+
+func costume_layer_texture(slot: String) -> Texture2D:
+	var layer := _layer_for(slot)
+	return layer.texture if layer else null
+
+
+func _make_layer() -> Sprite2D:
+	var s := Sprite2D.new()
+	_sprite.add_child(s)
+	return s
+
+
+func _layer_for(slot: String) -> Sprite2D:
+	match slot:
+		"hat":
+			return _layer_hat
+		"body":
+			return _layer_body
+		"shoes":
+			return _layer_shoes
+	return null
+
+
+func _refresh_costume() -> void:
+	if _sprite == null or not POSES.has(_pose):
+		return
+	var tex: Texture2D = _textures.get(_pose)
+	if tex != null:
+		_layout_layers(_pose, tex)
+
+
+func _costume_tex(path: String) -> Texture2D:
+	if _costume_cache.has(path):
+		return _costume_cache[path]
+	var tex: Texture2D = load(path)
+	_costume_cache[path] = tex
+	return tex
+
+
+## Positions the hat/body/shoes layers for the equipped items on the
+## given pose. Layers are children of _sprite, so positions are in
+## pose-texture pixels relative to the sprite center and inherit the
+## sprite's scale/bob.
+func _layout_layers(pose: String, pose_tex: Texture2D) -> void:
+	if _layer_hat == null:
+		return
+	var pw := float(pose_tex.get_width())
+	var ph := float(pose_tex.get_height())
+	for slot in ["body", "shoes", "hat"]:
+		var layer := _layer_for(slot)
+		var id := GameSettings.equipped_costume(slot)
+		var path := CostumeCatalog.texture_path(id, pose)
+		if path == "":
+			layer.visible = false
+			continue
+		var tex := _costume_tex(path)
+		if tex == null:
+			layer.visible = false
+			continue
+		layer.visible = true
+		layer.texture = tex
+		var desired_w := CostumeCatalog.width_frac_of(id) * CostumeCatalog.scale_mult_of(id) * pw * CostumeCatalog.pose_wscale(pose)
+		var s := desired_w / float(tex.get_width())
+		layer.scale = Vector2.ONE * s
+		var anchor := CostumeCatalog.anchor_of(id)
+		var point := CostumeCatalog.slot_point(pose, slot) + CostumeCatalog.offset_of(id)
+		var target := Vector2((point.x - 0.5) * pw, (point.y - 0.5) * ph)
+		var shift := (anchor - Vector2(0.5, 0.5)) * Vector2(tex.get_width(), tex.get_height()) * s
+		layer.position = target - shift
 
 
 func _make_dot_texture() -> ImageTexture:

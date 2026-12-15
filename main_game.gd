@@ -13,6 +13,7 @@ extends Node2D
 var _game: GameScreen
 var _menu: MenuScreen
 var _pause: PauseScreen
+var _customize: CustomizeScreen
 
 
 func _ready() -> void:
@@ -25,6 +26,10 @@ func _ready() -> void:
 	_pause = PauseScreen.new()
 	add_child(_pause)
 
+	_customize = CustomizeScreen.new()
+	add_child(_customize)
+	_customize.visible = false
+
 	_game.visible = false
 	_game.exit_to_menu.connect(_show_menu)
 	_game.pause_requested.connect(func() -> void:
@@ -36,6 +41,8 @@ func _ready() -> void:
 		_game.set_paused(false)
 		_game.restart_round())
 	_pause.menu_requested.connect(_show_menu)
+	_menu.customize_requested.connect(_show_customize)
+	_customize.back_requested.connect(_show_menu)
 
 	if OS.get_cmdline_user_args().has("--autotest"):
 		_run_autotest.call_deferred()
@@ -43,6 +50,7 @@ func _ready() -> void:
 
 func _show_game() -> void:
 	_menu.visible = false
+	_customize.visible = false
 	_game.visible = true
 	_game.set_paused(false)
 	_game.start_game()
@@ -52,8 +60,16 @@ func _show_menu() -> void:
 	_game.set_paused(false)
 	_pause.hide_pause()
 	_game.visible = false
+	_customize.visible = false
 	_menu.visible = true
 	_menu.refresh()
+
+
+func _show_customize() -> void:
+	_menu.visible = false
+	_game.visible = false
+	_customize.visible = true
+	_customize.refresh()
 
 
 # ------------------------------------------------------------- Autotest
@@ -81,6 +97,11 @@ func _run_autotest() -> void:
 		await _wait(0.4)
 		await _screenshot("shot_01b_help.png")
 		_menu._help_overlay.visible = false
+		_show_customize()
+		await _wait(0.5)
+		if want_shots:
+			await _screenshot("shot_01c_customize.png")
+		_show_menu()
 
 	_show_game()
 	await _wait(0.8)
@@ -190,6 +211,37 @@ func _run_autotest() -> void:
 	ok = ok and _game.debug_level() == 2 and disjoint and _game.debug_completed_trail_count() == 0
 	if want_shots:
 		await _screenshot("shot_06_level2.png")
+	# Costume shop: buy/equip/persist with stars, and actor layers follow.
+	var saved_stars := GameSettings.total_stars
+	var saved_owned: Array = GameSettings.owned_costumes.duplicate()
+	var saved_eq := [GameSettings.eq_hat, GameSettings.eq_body, GameSettings.eq_shoes]
+	GameSettings.total_stars = 60
+	GameSettings.changed.emit()
+	var costume_ok := GameSettings.buy_costume("crown")
+	costume_ok = costume_ok and GameSettings.owns_costume("crown")
+	costume_ok = costume_ok and GameSettings.equipped_costume("hat") == "crown"
+	costume_ok = costume_ok and GameSettings.total_stars == 40
+	costume_ok = costume_ok and _menu._actor.costume_layer_texture("hat") != null
+	costume_ok = costume_ok and _game._actor.costume_layer_texture("hat") != null
+	GameSettings.equip_costume("witch_hat")
+	costume_ok = costume_ok and GameSettings.equipped_costume("hat") == "witch_hat"
+	GameSettings.save()
+	GameSettings.load_settings()
+	costume_ok = costume_ok and GameSettings.owns_costume("crown")
+	GameSettings.total_stars = 0
+	GameSettings.changed.emit()
+	costume_ok = costume_ok and not GameSettings.buy_costume("astro_suit")
+	costume_ok = costume_ok and not GameSettings.owns_costume("astro_suit") and GameSettings.total_stars == 0
+	print("TK_COSTUME_%s hat=%s stars=%d" % [
+		"PASS" if costume_ok else "FAIL", GameSettings.equipped_costume("hat"), GameSettings.total_stars])
+	# Restore the player's real save data.
+	GameSettings.total_stars = saved_stars
+	GameSettings.owned_costumes = saved_owned
+	GameSettings.eq_hat = saved_eq[0]
+	GameSettings.eq_body = saved_eq[1]
+	GameSettings.eq_shoes = saved_eq[2]
+	GameSettings.changed.emit()
+	ok = ok and costume_ok
 	print("TK_AUTOTEST_%s stars=%d complete_visible=%s" % [
 		"PASS" if ok else "FAIL", GameSettings.total_stars, str(_game.debug_complete_visible())])
 	get_tree().quit(0 if ok else 1)
