@@ -22,8 +22,8 @@ the `math-duel` project (autoload settings/audio, screens built from code).
   pulses as a hint.
 - The level rises every 4 rounds, and words do not repeat within a
   session until the level's deck runs out.
-- Connect all 5 pairs to finish the round. No mistakes = 3 stars,
-  1–2 mistakes = 2 stars, more = 1 star. Stars are saved between sessions.
+- Connect all 5 pairs to finish the round. Earn 5 stars, minus
+  1 per mistake (minimum 1). Stars are saved between sessions.
 - Press **Menu**/**Pause** (or `Esc`/`P`) to pause at any time.
 
 ## Levels & Progression

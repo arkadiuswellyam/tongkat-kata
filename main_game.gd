@@ -181,6 +181,7 @@ func _run_autotest() -> void:
 		await _screenshot("shot_03_complete.png")
 
 	var ok := _game.debug_matched_count() == 5 and _game.debug_complete_visible()
+	ok = ok and _game._complete_stars.size() == 5
 
 	# Next round: new cards must come with ZERO leftover trails.
 	_game.debug_next_round()
@@ -245,6 +246,24 @@ func _run_autotest() -> void:
 	_customize._confirm_buy()
 	skin_ok = skin_ok and GameSettings.equipped_skin() == "skin_pink"
 	skin_ok = skin_ok and _customize._grid.get_child_count() == SkinCatalog.SKIN_ORDER.size()
+	# Dragging on the grid area itself scrolls it (not just the scrollbar).
+	_customize.visible = true
+	_customize._scroll.scroll_vertical = 0
+	var grid_press := InputEventMouseButton.new()
+	grid_press.button_index = MOUSE_BUTTON_LEFT
+	grid_press.pressed = true
+	grid_press.position = Vector2(800, 300)
+	_customize._input(grid_press)
+	var grid_drag := InputEventMouseMotion.new()
+	grid_drag.position = Vector2(800, 120)
+	_customize._input(grid_drag)
+	skin_ok = skin_ok and _customize._scroll.scroll_vertical > 0
+	var grid_release := InputEventMouseButton.new()
+	grid_release.button_index = MOUSE_BUTTON_LEFT
+	grid_release.pressed = false
+	grid_release.position = Vector2(800, 120)
+	_customize._input(grid_release)
+	_customize.visible = false
 	GameSettings.equip_skin("default")
 	GameSettings.save()
 	GameSettings.load_settings()

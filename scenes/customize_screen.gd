@@ -14,6 +14,10 @@ var _stars_label: Label
 var _equipped_label: Label
 var _hint_label: Label
 var _grid: GridContainer
+var _scroll: ScrollContainer
+var _scroll_drag := false
+var _scroll_press_y := 0.0
+var _scroll_press_value := 0.0
 var _cards: Dictionary = {} # skin_id -> {button, state, star, price}
 var _hint_tween: Tween
 var _confirm_root: Control
@@ -107,17 +111,17 @@ func _build_preview() -> void:
 
 
 func _build_grid() -> void:
-	var scroll := ScrollContainer.new()
-	scroll.position = Vector2(540, 150)
-	scroll.size = Vector2(686, 520)
-	add_child(scroll)
+	_scroll = ScrollContainer.new()
+	_scroll.position = Vector2(540, 150)
+	_scroll.size = Vector2(686, 520)
+	add_child(_scroll)
 	_grid = GridContainer.new()
 	_grid.columns = 5
 	_grid.add_theme_constant_override("h_separation", 12)
 	_grid.add_theme_constant_override("v_separation", 12)
 	_grid.size_flags_horizontal = Control.SIZE_FILL
 	_grid.custom_minimum_size.x = 678.0
-	scroll.add_child(_grid)
+	_scroll.add_child(_grid)
 	for id in SkinCatalog.SKIN_ORDER:
 		_grid.add_child(_make_skin_button(id))
 
@@ -314,6 +318,31 @@ func _cancel_buy() -> void:
 	_pending_skin_id = ""
 	_confirm_root.visible = false
 	AudioManager.play_click()
+
+
+func _input(event: InputEvent) -> void:
+	# Drag-to-scroll anywhere on the grid area: the card buttons
+	# eat plain presses, so scrolling engages only after a clear
+	# drag (taps still activate cards normally).
+	if not visible or _scroll == null:
+		return
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		var mb := event as InputEventMouseButton
+		if mb.pressed:
+			if _scroll.get_global_rect().has_point(mb.position):
+				_scroll_drag = true
+				_scroll_press_y = mb.position.y
+				_scroll_press_value = _scroll.scroll_vertical
+		else:
+			_scroll_drag = false
+	elif event is InputEventMouseMotion and _scroll_drag:
+		var mm := event as InputEventMouseMotion
+		var dy := mm.position.y - _scroll_press_y
+		if absf(dy) > 18.0:
+			var bar := _scroll.get_v_scroll_bar()
+			_scroll.scroll_vertical = int(clampf(
+					float(_scroll_press_value) - dy, 0.0, bar.max_value - bar.page))
+			get_viewport().set_input_as_handled()
 
 
 func _show_hint(text: String) -> void:

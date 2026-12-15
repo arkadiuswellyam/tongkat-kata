@@ -340,11 +340,11 @@ func _build_complete_overlay() -> void:
 	title.size = Vector2(600, 72)
 	panel.add_child(title)
 	var stars_row := HBoxContainer.new()
-	stars_row.position = Vector2(186, 104)
-	stars_row.size = Vector2(228, 64)
+	stars_row.position = Vector2(104, 104)
+	stars_row.size = Vector2(392, 64)
 	stars_row.add_theme_constant_override("separation", 18)
 	panel.add_child(stars_row)
-	for i in 3:
+	for i in 5:
 		var s := StarDisplay.new(i < 3, 64.0)
 		s.custom_minimum_size = Vector2(64, 64)
 		stars_row.add_child(s)
@@ -552,6 +552,9 @@ func _press_at(pos: Vector2) -> void:
 		var wc := _word_card_at(pos)
 		if wc != null and not _matched.has(wc.card_id):
 			var pic := _pic_card_by_id(_selected_id)
+			if pic == null:
+				_selected_id = ""
+				return
 			var pts := PackedVector2Array([pic.anchor(), pic.anchor().lerp(wc.anchor(), 0.5) + Vector2(0, -16), wc.anchor()])
 			_evaluate(_selected_id, wc.card_id, pts)
 			return
@@ -604,6 +607,12 @@ func _cancel_drag(pts: PackedVector2Array) -> void:
 func _evaluate(pic_id: String, word_id: String, pts: PackedVector2Array) -> void:
 	var pic := _pic_card_by_id(pic_id)
 	var wc := _word_card_by_id(word_id)
+	if pic == null or wc == null:
+		_selected_id = ""
+		_dragging = false
+		_active_points.clear()
+		_trails.queue_redraw()
+		return
 	for c in _pic_cards:
 		c.set_selected(false)
 	_active_points.clear()
@@ -616,6 +625,8 @@ func _evaluate(pic_id: String, word_id: String, pts: PackedVector2Array) -> void
 
 
 func _on_correct(pic: GameCard, wc: GameCard, pts: PackedVector2Array) -> void:
+	if pic == null or wc == null:
+		return
 	_matched.append(pic.card_id)
 	_completed_trails.append(pts)
 	pic.set_matched()
@@ -649,6 +660,8 @@ func _on_correct(pic: GameCard, wc: GameCard, pts: PackedVector2Array) -> void:
 
 
 func _on_wrong(pic: GameCard, wc: GameCard, pts: PackedVector2Array) -> void:
+	if pic == null or wc == null:
+		return
 	_wrong_count += 1
 	_wrong_per_pic[pic.card_id] = int(_wrong_per_pic.get(pic.card_id, 0)) + 1
 	_fading_trails.append({"points": pts, "alpha": 1.0})
@@ -677,11 +690,8 @@ func _finish_round() -> void:
 	await get_tree().create_timer(1.15).timeout
 	if tok != _round_token or not visible:
 		return
-	var stars := 3
-	if _wrong_count == 1 or _wrong_count == 2:
-		stars = 2
-	elif _wrong_count > 2:
-		stars = 1
+	# Five pairs: earn 5 stars, minus one per mistake (min 1).
+	var stars := clampi(5 - _wrong_count, 1, 5)
 	GameSettings.add_stars(stars)
 	_rounds_at_level += 1
 	_pending_level_up = _rounds_at_level >= 4 and _level < WordCatalog.MAX_LEVEL
