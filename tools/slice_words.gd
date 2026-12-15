@@ -14,15 +14,30 @@ func _init() -> void:
 	var args := OS.get_cmdline_user_args()
 	var csv_path := "res://data/sheet_words.csv"
 	var wi := args.find("--words")
+	if wi < 0:
+		wi = args.find("--csv")
 	if wi >= 0 and wi + 1 < args.size():
 		csv_path = args[wi + 1]
+	var out_dir := "res://assets/words"
+	var oi := args.find("--outdir")
+	if oi >= 0 and oi + 1 < args.size():
+		out_dir = args[oi + 1]
+	var sheet_prefix := "sheet"
+	var spi := args.find("--sheet-prefix")
+	if spi >= 0 and spi + 1 < args.size():
+		sheet_prefix = args[spi + 1]
+	var contact_prefix := "level"
+	var ci := args.find("--contact-prefix")
+	if ci >= 0 and ci + 1 < args.size():
+		contact_prefix = args[ci + 1]
+	DirAccess.make_dir_recursive_absolute(out_dir)
 	var f := FileAccess.open(csv_path, FileAccess.READ)
 	if f == null:
 		push_error("cannot open " + csv_path)
 		quit(2)
 		return
 	var sheets: Dictionary = {}
-	var by_level: Dictionary = {}
+	var by_sheet: Dictionary = {}
 	var header := true
 	var count := 0
 	while not f.eof_reached():
@@ -33,16 +48,16 @@ func _init() -> void:
 		if line == "":
 			continue
 		var p := line.split(",")
-		if p.size() < 6:
+		if p.size() < 5:
 			push_warning("bad csv line: " + line)
 			continue
 		var sheet_no := int(p[0])
 		var row := int(p[1]) - 1
 		var col := int(p[2]) - 1
 		var word := p[3].strip_edges()
-		var level := int(p[5])
+		var level := int(p[5]) if p.size() > 5 else sheet_no
 		if not sheets.has(sheet_no):
-			var img := Image.load_from_file("res://assets/source/sheet%d.png" % sheet_no)
+			var img := Image.load_from_file("res://assets/source/%s%d.png" % [sheet_prefix, sheet_no])
 			if img == null:
 				push_error("cannot load sheet %d" % sheet_no)
 				quit(3)
@@ -60,16 +75,16 @@ func _init() -> void:
 		box = box.grow(4).intersection(Rect2i(0, 0, img.get_width(), img.get_height()))
 		var crop := img.get_region(box)
 		var slug := word.to_lower().replace(" ", "_")
-		crop.save_png("res://assets/words/%s.png" % slug)
-		if not by_level.has(level):
-			by_level[level] = []
-		by_level[level].append(crop)
+		crop.save_png("%s/%s.png" % [out_dir, slug])
+		if not by_sheet.has(sheet_no):
+			by_sheet[sheet_no] = []
+		by_sheet[sheet_no].append(crop)
 		count += 1
 	print("SLICED_WORDS %d" % count)
-	for level in by_level.keys():
-		var crops: Array = by_level[level]
-		_make_contact(crops, "res://assets/preview/level%d_contact.png" % int(level))
-		print("LEVEL %d: %d words" % [int(level), crops.size()])
+	for level in by_sheet.keys():
+		var crops: Array = by_sheet[level]
+		_make_contact(crops, "res://assets/preview/%s%d_contact.png" % [contact_prefix, int(level)])
+		print("SHEET %d: %d words" % [int(level), crops.size()])
 	quit(0)
 
 
