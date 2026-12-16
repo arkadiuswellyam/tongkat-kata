@@ -14,6 +14,8 @@ var _game: GameScreen
 var _menu: MenuScreen
 var _pause: PauseScreen
 var _customize: CustomizeScreen
+var _rotate_prompt: Control
+var _rotate_panel: Panel
 
 
 func _ready() -> void:
@@ -44,6 +46,11 @@ func _ready() -> void:
 	_menu.customize_requested.connect(_show_customize)
 	_customize.back_requested.connect(_show_menu)
 
+	_build_rotate_prompt()
+	get_tree().root.size_changed.connect(_update_rotate_prompt)
+	_update_rotate_prompt()
+	_try_lock_landscape()
+
 	if OS.get_cmdline_user_args().has("--autotest"):
 		_run_autotest.call_deferred()
 
@@ -70,6 +77,86 @@ func _show_customize() -> void:
 	_game.visible = false
 	_customize.visible = true
 	_customize.refresh()
+
+
+# ------------------------------------------------- Rotate prompt (web/tablet)
+
+func _build_rotate_prompt() -> void:
+	# Shown automatically while the screen is portrait: the browser
+	# cannot always force a landscape lock (iPad Safari has no
+	# Screen Orientation API at all), so the kids are told to rotate.
+	var layer := CanvasLayer.new()
+	layer.layer = 100
+	add_child(layer)
+	_rotate_prompt = Control.new()
+	_rotate_prompt.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_rotate_prompt.visible = false
+	layer.add_child(_rotate_prompt)
+	var dim := ColorRect.new()
+	dim.color = Color(0.10, 0.08, 0.05, 0.55)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_rotate_prompt.add_child(dim)
+	_rotate_panel = Panel.new()
+	_rotate_panel.set_anchors_preset(Control.PRESET_CENTER)
+	_rotate_panel.add_theme_stylebox_override("panel",
+		UiTheme.style_box(Color(1, 0.97, 0.88, 0.98), Color(0.72, 0.42, 0.08), 4, 24))
+	_rotate_prompt.add_child(_rotate_panel)
+	var title := UiTheme.make_label("Putar tabletnya ya!", 44, Color(0.72, 0.42, 0.08))
+	title.anchor_right = 1.0
+	title.offset_left = 16
+	title.offset_right = -16
+	title.offset_top = 26
+	title.offset_bottom = 90
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_rotate_panel.add_child(title)
+	var sub := UiTheme.make_label("Balik layarnya menyamping dulu,\nbaru kita main gambar dan kata!", 26, UiTheme.INK)
+	sub.anchor_right = 1.0
+	sub.offset_left = 16
+	sub.offset_right = -16
+	sub.offset_top = 100
+	sub.offset_bottom = 200
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_rotate_panel.add_child(sub)
+
+
+func _update_rotate_prompt() -> void:
+	if _rotate_prompt == null:
+		return
+	var vp := get_viewport_rect().size
+	_rotate_prompt.visible = vp.y > vp.x
+	var w := minf(vp.x - 32.0, 580.0)
+	var h := minf(vp.y - 32.0, 220.0)
+	_rotate_panel.offset_left = -w * 0.5
+	_rotate_panel.offset_right = w * 0.5
+	_rotate_panel.offset_top = -h * 0.5
+	_rotate_panel.offset_bottom = h * 0.5
+
+
+func _try_lock_landscape() -> void:
+	# Web only: ask the browser to lock the screen landscape. This
+	# needs fullscreen (itch's "Click to launch in fullscreen"
+	# provides it) and is silently rejected where unsupported; the
+	# rotate prompt above is the fallback for those cases.
+	if not OS.has_feature("web"):
+		return
+	if not Engine.has_singleton("JavaScriptBridge"):
+		return
+	var js = Engine.get_singleton("JavaScriptBridge")
+	js.call("eval", "(function(){try{if(screen.orientation&&screen.orientation.lock){screen.orientation.lock('landscape').catch(function(){});return true;}}catch(e){}return false;})()")
+
+
+func _input(event: InputEvent) -> void:
+	if not OS.has_feature("web"):
+		return
+	var is_press := false
+	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
+		is_press = true
+	elif event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed:
+		is_press = true
+	if is_press:
+		_try_lock_landscape()
 
 
 # ------------------------------------------------------------- Autotest
