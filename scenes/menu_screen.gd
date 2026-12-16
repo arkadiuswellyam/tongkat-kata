@@ -12,7 +12,6 @@ var _stars_count_label: Label
 var _diff_buttons: Array = []
 var _music_btn: Button
 var _sfx_btn: Button
-var _fs_btn: Button
 var _help_overlay: Control
 
 
@@ -109,14 +108,6 @@ func _ready() -> void:
 	help_btn.size = Vector2(228, 54)
 	add_child(help_btn)
 	help_btn.pressed.connect(func() -> void: _help_overlay.visible = true)
-
-	# Web only: toggle browser fullscreen (itch.io embed or direct open).
-	_fs_btn = UiTheme.make_button("Layar Penuh", 24, UiTheme.PAPER, Color(0.55, 0.38, 0.18))
-	_fs_btn.position = Vector2(1054, 16)
-	_fs_btn.size = Vector2(210, 54)
-	_fs_btn.visible = OS.has_feature("web")
-	add_child(_fs_btn)
-	_fs_btn.pressed.connect(_toggle_fullscreen)
 
 	_build_help_overlay()
 	refresh()
@@ -230,14 +221,6 @@ func _build_help_overlay() -> void:
 	ok_btn.pressed.connect(func() -> void: _help_overlay.visible = false)
 	_help_overlay.visible = false
 	add_child(_help_overlay)
-
-
-func _toggle_fullscreen() -> void:
-	AudioManager.play_click()
-	if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN:
-		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
-	else:
-		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 
 
 func refresh() -> void:
